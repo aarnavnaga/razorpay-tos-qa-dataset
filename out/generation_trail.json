@@ -13,7 +13,7 @@
   ]
  },
  "SEED-A2": {
-  "status": "pending",
+  "status": "passed",
   "trail": [
    {
     "anchors": [
@@ -24,6 +24,14 @@
     "failed": {
      "category_fit": "Part B, Part I, Clause 3.5 covers only payments that are late authorized but not captured, and says Razorpay PA \"may\" initiate auto-refund, so it does not answer explicitly and unconditionally what happens to any uncaptured UPI payment. The answer depends on whether the payment was late authorized, "
     }
+   },
+   {
+    "anchors": [
+     "B.I.3.5"
+    ],
+    "attempt": 1,
+    "request_key": "e131f4095b7ba3d4a12e0e9db78cc910352e35a2bfd7d3aa5c76bce238f6f03c",
+    "failed": {}
    }
   ]
  },
@@ -476,7 +484,7 @@
   ]
  },
  "B-01": {
-  "status": "pending",
+  "status": "passed",
   "trail": [
    {
     "anchors": [
@@ -487,6 +495,14 @@
     "failed": {
      "category_fit": "Part B, Part I, Clause 7.1(g) makes the merchant indemnify Razorpay PA for losses from any payment gateway or payment aggregator claim relating to Optimizer Services, and the natural candidate facts do not flip that outcome: if the disputed payments were not routed through Optimizer, Part A, Clause "
     }
+   },
+   {
+    "anchors": [
+     "B.I.9.2.1(iii)"
+    ],
+    "attempt": 0,
+    "request_key": "238c763e69eeb3cf8fb0ff44d9cd6598949f48d8f16d8a11338f9003fb7083b8",
+    "failed": {}
    }
   ]
  },
@@ -517,7 +533,7 @@
   ]
  },
  "B-04": {
-  "status": "pending",
+  "status": "passed",
   "trail": [
    {
     "anchors": [
@@ -528,6 +544,14 @@
     "failed": {
      "category_fit": "Part B, Part II, Clause 9 ties e-mandate settlement to receipt of funds in the Escrow Account (which the merchant cannot verify), to Razorpay's withholding rights (none specified in the context), and to \"the applicable settlement period\", which Part II never defines or links to the day counts in Par"
     }
+   },
+   {
+    "anchors": [
+     "B.IA.1.3(h)(viii)"
+    ],
+    "attempt": 0,
+    "request_key": "15a3ffc868533953cef569a2f274b615c17aa0c4e0151c3fc11e2dd0649b2fd7",
+    "failed": {}
    }
   ]
  },
@@ -701,7 +725,7 @@
   ]
  },
  "C-06": {
-  "status": "pending",
+  "status": "passed",
   "trail": [
    {
     "anchors": [
@@ -712,6 +736,14 @@
     "failed": {
      "citations_from_context": "cited outside provided context: ['B.I.2.4']"
     }
+   },
+   {
+    "anchors": [
+     "B.I.9.2.4"
+    ],
+    "attempt": 1,
+    "request_key": "f419f385b2ae63cff8cd8726f8e56bef4b407f571d8387260e7ddeaf9bff20c1",
+    "failed": {}
    }
   ]
  },

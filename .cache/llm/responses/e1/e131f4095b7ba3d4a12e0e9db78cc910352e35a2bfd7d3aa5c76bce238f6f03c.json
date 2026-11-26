@@ -1,0 +1,14 @@
+{
+ "key": "e131f4095b7ba3d4a12e0e9db78cc910352e35a2bfd7d3aa5c76bce238f6f03c",
+ "model": "claude-opus-5-5",
+ "purpose": "generate:SEED-A2:B.I.3.5:a1",
+ "temperature": 0.8,
+ "seed": 1276746272,
+ "content": "{\n  \"category_fit\": {\"fits\": true, \"reason\": \"Category fixed by the client's labelled list. Reservation: Part B, Part I, Clause 3.5 answers this clearly only for payments that are late authorized but not captured, and only as a power ('may'), while the provided clauses are silent on uncaptured payments that were not late authorized, so the response states that scope instead of broadening it.\"},\n  \"scenario\": \"A team member asks what happens to a customer's money when a UPI payment was never captured. The current Terms answer this for payments that are late authorized but not captured: Razorpay PA may initiate an auto-refund to the customer within five days, and the response keeps that scope and the 'may'.\",\n  \"question\": \"A customer paid via UPI but we never captured the payment. What happens to their money?\",\n  \"citations\": [\n    {\"clause_id\": \"B.I.3.5\", \"quote\": \"Razorpay PA may initiate auto-refund to the customer within five (5) days\", \"role\": \"primary\", \"supports\": \"Razorpay PA may auto-refund within five days\"},\n    {\"clause_id\": \"B.I.3.5\", \"quote\": \"for payments that are late authorized but not captured by You\", \"role\": \"limiting\", \"supports\": \"rule covers only late-authorized, uncaptured payments\"}\n  ],\n  \"short_answer\": \"If late authorized and uncaptured, Razorpay PA may auto-refund within five days.\",\n  \"clarification\": null,\n  \"ambiguity\": null,\n  \"response\": \"If the payment was late authorized and you didn't capture it, Razorpay PA may initiate an auto-refund to the customer within five (5) days (Part B, Part I, Clause 3.5).\\n\\nKeep the clause's limits when you relay this. \\\"May\\\" makes it Razorpay PA's power, not a guaranteed refund, so don't promise the customer their money back in five days. And the clause covers only payments that are late authorized but not captured by you; for a UPI payment left uncaptured in any other situation, the clauses don't say what happens.\\n\\nBefore replying to the customer, confirm from the payment's details that it was late authorized.\",\n  \"confidence\": \"high\",\n  \"escalate_to_human\": false,\n  \"risk_level\": \"medium\",\n  \"topic_tags\": [\"refunds\", \"uncaptured_payments\", \"upi\", \"auto_refund\"]\n}\n",
+ "created_at": "2026-11-26T22:37:31Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gen-w14",
+ "fulfilled_at": "2026-11-26T22:34:57Z",
+ "latency_s": 0.0
+}
