@@ -27,10 +27,10 @@ model. The deterministic validators missed all three, because they check form (c
 numbers are grounded) and not legal logic. The LLM judge caught them, and so do the v1.1 checks.
 
 **The most common failure, just outside the worst three: false silence.** The full-document audit marked 12
-"the Terms don't say" claims in 8 examples as addressed elsewhere. A manual check confirmed 4 of those examples
-(5 claims). For example, `rtq-B-012` says device charges can't come out of payouts, but Part B, Part IA, Clause
-1.4(a) deducts all Fees, Device rentals included, from settlements. Three examples were flagged wrongly. In
-each, the example already discusses the clause the auditor cites (analysis/silence_review.json). Root cause:
+"the Terms don't say" claims in 8 examples as addressed elsewhere. A manual check confirmed a real false gap in 4
+of those examples and a partial one in 2. For example, `rtq-B-012` says device charges can't come out of payouts, but Part B, Part IA, Clause
+1.4(a) deducts all Fees, Device rentals included, from settlements. Two were flagged wrongly: each already
+discusses the clause the auditor cites (analysis/silence_review.json). Root cause:
 context.py builds a local window, and a gap claim was only ever checked against that window. The v2 fix is to run
 the silence audit at generation time and send what it flags for review.
 

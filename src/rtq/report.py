@@ -400,23 +400,21 @@ def build(cfg: Config, index: dict):
         L.append(_table(["group", "n", "judge pass", "mean overall"], rows))
 
     # ---------------- independence check across worker shards
-    fulfil = {}
-    for p in (cfg.root / cfg["paths"]["batch_dir"] / "responses").glob("_fulfilment_*.jsonl"):
-        for line in p.read_text().splitlines():
-            if line.strip():
-                r = json.loads(line)
-                fulfil[r["key"]] = r
+    fulfil = {r["request_sha256"]: r for r in _load_jsonl(out / "llm_manifest_generate.jsonl")}  # committed, unlike runs/
     by_shard = defaultdict(list)
     for e in ds:
         f = fulfil.get(e["provenance"]["generator"]["request_key"])
-        if f and rubric.get(e["id"]):
-            by_shard[f.get("shard", f.get("worker"))].append(rubric[e["id"]]["overall"])
+        if f and f.get("worker") and rubric.get(e["id"]):
+            by_shard[f["worker"]].append(rubric[e["id"]]["overall"])
     if len(by_shard) > 2:
         means = sorted((round(mean(v), 2), k, len(v)) for k, v in by_shard.items())
         metrics["overall_by_generation_shard"] = {k: m for m, k, _ in means}
-        L.append(f"\n**Worker independence.** Mean judge `overall` per generation shard ranges from {means[0][0]} "
-                 f"({means[0][1]}) to {means[-1][0]} ({means[-1][1]}) across {len(by_shard)} shards; a shard effect "
-                 f"(one worker's context pulling its outputs up or down together) would show up here.")
+        sd = (sum((m - mean(x[0] for x in means)) ** 2 for m, _, _ in means) / len(means)) ** 0.5
+        L.append(f"\n**Worker independence.** Each generation worker (one shard of about 5 requests, sharing one agent's "
+                 f"context) is a possible shared-context effect. Mean judge `overall` per worker ranges from {means[0][0]} "
+                 f"({means[0][1]}, n={means[0][2]}) to {means[-1][0]} ({means[-1][1]}, n={means[-1][2]}) across "
+                 f"{len(by_shard)} workers (sd of worker means {sd:.2f}). Re-anchored slots and repair turns ran in their own "
+                 f"small shards (gen-w12 to gen-w14), so the lowest worker mean reflects the hardest slots as much as the worker.")
     audit = cfg.root / "analysis" / "human_audit.csv"
     if audit.exists():
         import csv

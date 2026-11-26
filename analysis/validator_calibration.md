@@ -33,3 +33,25 @@ the cached responses. The funnel in section 2 reports the **recalibrated** valid
 running the committed v1.0 `validate.py` (commit 190ef81) on the same 60 cached first-attempt responses:
 **v1.0 passed 39/60 (65%); the recalibrated validators pass 56/60 (93%)**, and the 4 they still reject are
 the 4 true failures above.
+
+### Which v1.0 rules rejected the 17, and what the judge later said about them
+
+Recounted by running the v1.0 `validate.py` (commit 190ef81) on each slot's first-attempt response, with the same
+context IDs the generator was given. A slot can fail more than one rule.
+
+| v1.0 rule | slots rejected | slots |
+|---|---|---|
+| C `structure`: "never says the Terms leave this open" | 8 | SCN-C1, SCN-C6, SCN-C7, C-01, C-04, C-08, C-09, C-12 |
+| `prose_clause_refs`: bare clause number without its Part | 8 | SEED-B1, SEED-B2, SEED-C2, SCN-C4, SCN-C7, A-10, B-06, B-11 |
+| B `structure`: branches cite identical clauses | 1 | B-05 |
+| B `structure`: clarifying question not found in the response | 1 | B-06 |
+| C `structure`: "100%" treated as overclaiming | 1 | C-10 |
+| `numbers_grounded`: clause number read as a figure | 1 | C-10 |
+
+The judge passed 11 of the 17 (against 32 of the 39 that passed v1.0 outright). Of the 6 it failed
+(`rtq-B-001`, `-B-002`, `-B-019`, `-C-002`, `-C-008`, `-C-017`), none failed for the reason v1.0 gave: the judge's
+issues are a non-decisive clarifying fact (B-001, B-019), a misread cross-reference (B-002), an overstated gap
+(C-008), a dropped qualifier (C-002) and padded near misses (C-017). So the rule fixes removed false rejections
+without letting through the defect each rule was written to catch; the weaker judge pass rate in this group
+comes from defects no v1.0 rule tested for.
+

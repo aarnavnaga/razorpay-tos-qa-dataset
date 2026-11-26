@@ -107,14 +107,14 @@
     "unknown_clause_ids_cited_by_auditor": [],
     "manual_review": {
       "claims": {
-        "partial": 2,
+        "partial": 4,
         "real": 5,
-        "auditor_error": 5
+        "auditor_error": 3
       },
       "examples": {
-        "partial": 1,
+        "partial": 2,
         "real": 4,
-        "auditor_error": 3
+        "auditor_error": 2
       },
       "confirmed_examples": [
         "rtq-B-012",
@@ -129,21 +129,21 @@
     "predicted": 10
   },
   "overall_by_generation_shard": {
-    "generate-13": 3,
-    "generate-14": 3,
-    "generate-11": 3.5,
-    "generate-05": 3.75,
-    "generate-09": 3.75,
-    "generate-04": 3.8,
-    "generate-06": 3.8,
-    "generate-00": 4,
-    "generate-03": 4,
-    "generate-12": 4,
-    "generate-07": 4.2,
-    "generate-08": 4.2,
-    "generate-10": 4.2,
-    "generate-01": 4.25,
-    "generate-02": 4.6
+    "gen-w13": 3,
+    "gen-w14": 3,
+    "gen-w11": 3.5,
+    "gen-w05": 3.75,
+    "gen-w09": 3.75,
+    "gen-w04": 3.8,
+    "gen-w06": 3.8,
+    "gen-w00": 4,
+    "gen-w03": 4,
+    "gen-w12": 4,
+    "gen-w07": 4.2,
+    "gen-w08": 4.2,
+    "gen-w10": 4.2,
+    "gen-w01": 4.25,
+    "gen-w02": 4.6
   },
   "worst_ids": [
     "rtq-B-002",

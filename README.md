@@ -10,9 +10,29 @@ questions about **Razorpay's Payments: Terms and Conditions** (effective 1 Janua
 | **C** genuine ambiguity | say the Terms don't settle it, state what *is* known (and the near misses), say who can resolve it | no fact from the user would settle it: silent, discretionary, external reference, undefined term, conflicting, drafting defect, or scope gap |
 
 **Deliverables:** [`out/dataset.jsonl`](out/dataset.jsonl) (the dataset), [`out/eval_summary.md`](out/eval_summary.md)
-(LLM-as-judge evaluation, worst-3 analysis), this pipeline (`src/rtq`), video link: _see submission_.
+(LLM-as-judge evaluation), [`analysis/worst3.md`](analysis/worst3.md) (the three worst examples, also at the end
+of the summary), this pipeline (`src/rtq`), video link: _see submission_.
 
-<!-- RESULTS -->
+## Results of the shipped run
+
+| | |
+|---|---|
+| examples | 60: 20 A, 20 B, 20 C; all 7 of the brief's questions shipped, one re-labelled C -> A because the Terms changed |
+| deterministic validators | 56/60 passed on the first attempt; 4 needed one repair turn or a new anchor; none dropped |
+| judge pass (every dimension >= 4, no flag, no failed checklist item) | **45/60**: A 19/20, B 11/20, C 15/20; most serious issue: none 7, minor 44, major 9, critical 0 |
+| blind A/B/C call (judge sees question + clauses only) | **45/60**: A 16/20, B 9/20, C 20/20 |
+| judge calibration: injected defects | 30/31 caught across 10 defect types; the same predicates fire on 0-15% of clean examples |
+| judge calibration: re-judging 12 examples | pass/fail 12/12, blind call 12/12, every score within 1 point on 11/12 or 12/12 |
+| silence audit (99 "the Terms don't say" claims checked against the full Terms) | 12 marked addressed elsewhere; on manual review 4 examples have a real false gap, 2 a partial one, 2 were wrong flags |
+| defects two reviewers pre-registered before the judge ran | 9/10 caught by the automated evaluation |
+
+**Reading it.** A and C are strong: C labels are never confused by the blind judge, and A answers almost
+always pass. B is the weak category: the blind judge read 5 of the 20 B questions as directly answerable and 6
+as genuinely open, and the most common defect is a clarifying fact that doesn't change the answer. The second
+failure mode is false silence: an answer says the Terms don't cover something that another Part does. Both are
+analysed in [`analysis/worst3.md`](analysis/worst3.md), and the check that would catch each is implemented in
+`src/rtq/audit_v11.py` and run on the shipped data (eval summary, section 10). The dataset itself is frozen as
+generated: no example was hand-edited after generation, so the evaluation measures the pipeline, not my edits.
 
 ## Quick start
 
@@ -22,9 +42,11 @@ python -m playwright install chromium
 
 python -m rtq snapshot        # capture razorpay.com/terms with headless Chromium (Terms text is not in git)
 python -m rtq ingest          # parse into 560 clauses; verify against data/snapshot/snapshot.lock.json
-python -m pytest -q           # 20+ tests: parser rules, validators, backends, snapshot JS
+python -m pytest -q           # 27 tests: parser rules, validators, v1.1 checks, backends, snapshot JS
 
-# Rebuild the shipped dataset and evaluation byte-for-byte from the committed response cache (no API key):
+# Rebuild the shipped plan, dataset and judgments byte-for-byte from the committed response cache (no API key;
+# verified from a fresh clone):
+python -m rtq plan
 python -m rtq generate --backend replay
 python -m rtq judge --backend replay
 python -m rtq report          # -> out/eval_summary.md, out/eval_metrics.json
@@ -43,12 +65,12 @@ clause changed is detectable through its per-citation `clause_sha256`.
 ```
 razorpay.com/terms ──snapshot──> annotated HTML (CSS-rendered clause markers recorded)      [deterministic]
         └─ingest──> 560 clauses, Part-qualified IDs, cross-refs, signals, near misses     [deterministic]
-             └─plan──> 66 slots: 7 assignment seeds, 15 scenario seeds, 44 signal-planned  [deterministic, seeded]
+             └─plan──> 66 slots: 7 brief seeds, 15 scenario seeds, 44 signal-planned (6 reserves)  [deterministic, seeded]
                   └─generate──> one LLM call per slot (plan-first JSON)                    [LLM]
                        └─validate──> 14 deterministic checks ──fail──> 1 repair turn         [deterministic]
                             │                              └─"anchor can't support it"─> fallback anchor
                             └─dedup + reserves ──> out/dataset.jsonl
-                                 └─judge──> blind A/B/C call, rubric + checklist, corruption test, stability   [LLM]
+                                 └─judge──> blind A/B/C, rubric + checklist, silence audit, corruptions, stability  [LLM, 179 calls]
                                       └─report──> out/eval_summary.md                       [deterministic]
 ```
 
@@ -65,7 +87,8 @@ current Terms; hand-specified scenario seeds for cross-Part B/C cases (`config/s
 ranked by deterministic signals (numbers and prohibitions for A, conditionals for B, discretion, external
 references and money holds without a duration for C), weighted toward topics a fintech engineering team
 actually asks about. Parts that don't apply to an Indian merchant (Part IB: merchants based outside India;
-SNRR accounts) are never planned anchors. Each slot's clause context is fixed at plan time: anchors, the Part's
+SNRR accounts) are never signal-planned anchors; one scenario seed anchors on Part IB on purpose, to test that
+scope gap. Each slot's clause context is fixed at plan time: anchors, the Part's
 scope clause, cross-references, the section neighbourhood, and for C the **near misses** (other money-hold
 powers and clauses that do carry a duration), because "the Terms are silent" is a claim about the whole document.
 
@@ -81,10 +104,18 @@ question with branches resting on different clauses, C says the Terms leave it o
 doesn't overclaim; questions don't parrot clause text or use the Terms' defined vocabulary; near-duplicates are
 dropped within a category. A failing example gets one repair turn with the validator report, then is rejected.
 
-**5. Judge.** A different model from the generator, three passes: a **blind** A/B/C call from the question and
-clauses only, a rubric pass (five anchored 1-5 dimensions, a yes/no checklist, hard flags), and judge
-calibration: deliberately corrupted copies of shipped examples (from an easy cross-Part citation swap to a
-neighbouring-clause swap and a single "may" hardened into "will") and a stability re-run.
+**5. Judge.** A different model from the generator (Sonnet 5.5 judging Opus 5.5), four passes:
+- a **blind** A/B/C call from the question and a label-neutral clause context (no answer, no label, no gold citations);
+- a **rubric** pass: five 1-5 dimensions with anchored descriptions and reasoning written before each score, a
+  yes/no checklist per category, hard flags, the most serious issue with a severity, and any clause the example
+  should have used (the judge also gets a whole-document search on the question, so it can see what the author missed);
+- a **silence audit**: every "the Terms don't say X" claim is checked against the full Terms, not the window;
+- **calibration**: 31 corrupted copies of shipped examples across 10 defect types (from an easy cross-Part
+  citation swap to a neighbouring-clause swap and a single "may" hardened into "will"), the same detection
+  predicates run on the 60 clean originals as a false-positive control, and 12 examples re-judged for stability.
+
+Before the judge ran, two review agents read all 60 examples against the clause text and committed the defects
+they expected (analysis/predictions.md, commit `e0ccc3b`); the summary scores the judge against them.
 
 ## Dataset schema
 
@@ -119,20 +150,24 @@ The brief warned the Terms had changed. They had, enough to move one seed to a d
 | C1 real-money gaming | Section 9, Letter of Undertaking | **LoU gone.** Part A 14.10 prohibits real money online gaming (Promotion and Regulation of Online Gaming Act, 2025); 17(xiv) lists gaming | **C -> A** |
 | C2 hold after suspension | Clause 16.1 | still no maximum for suspension; the 120-day periods (Part B, Part I 2.4 and 9.2.5(b)) cover termination and reserves only | C |
 
-The brief's third CTO question ("let users collect payments via our platform") is included as a B seed.
+The brief's third CTO question ("let users collect payments via our platform") is included as a B seed. The blind
+judge called A2, B2 and the CTO question C; section 0 of the eval summary shows why, and A2's generator recorded the
+same objection (worst example #2).
 
 ## Determinism and seeds
 
 | stage | deterministic? | how |
 |---|---|---|
+| the live Terms page | **no** | Razorpay can edit it at any time; `ingest` compares every capture with the pins below and reports drift clause by clause |
 | snapshot | pinned | `snapshot.lock.json`: `page_text_sha256` (wording), `parse_sha256` (parser output), `annotated_html_sha256` (markup), `annotate_js_sha256` (script) |
 | ingest, signals, near misses | yes | pure functions of the snapshot |
-| plan | yes, seeded | `random.Random(seed)` for score jitter; persona/style rotation seeded by `sha256(seed:persona:cat)` |
+| plan | yes, seeded | `random.Random(seed)` for score jitter; persona and style rotation seeded by `sha256(seed:persona:cat)` and `sha256(seed:style:cat)` |
 | generation, judging | **no** (LLM) | made reproducible by a content-addressed cache: key = sha256(model, system, messages, temperature, max_tokens, seed); `--backend replay` rebuilds outputs byte-for-byte |
-| validators, dedup, corruptions, report | yes | corruptions and the stability sample are seeded by `sha256(seed:corruptions)` / `sha256(seed:stability)` |
+| validators, dedup, corruptions, v1.1 checks, report | yes | corruptions and the stability sample are seeded by `sha256(seed:corruptions)` / `sha256(seed:stability)`; the v1.1 `dissent_gate` reads the cached blind call |
+| batch sharding (which requests share a worker) | yes | seeded shuffle under shard constraints; it changes who answered, never a cache key |
 
 Global seed: `20261125` (`config/pipeline.yaml`). Per-request seeds: `sha256(seed:generate:slot:anchors:attempt)`,
-`sha256(seed:rubric:example:tag)`, `sha256(seed:blind:example:tag)`, all mod 2^31. The Anthropic API takes no
+`sha256(seed:rubric:example:tag)`, `sha256(seed:blind:example:tag)`, `sha256(seed:silence:batch)`, all mod 2^31. The Anthropic API takes no
 seed, so the seed only enters the cache key and the record; OpenAI receives it (documented as best-effort).
 Hosted models aren't bitwise reproducible even at temperature 0, which is why reproducibility comes from the cache, not from sampling settings.
 
@@ -143,8 +178,10 @@ LLM request to a file (also exportable as Anthropic Message Batches JSONL: `pyth
 fresh Claude agents fulfilled them, **Claude Opus 5.5** as the generator and **Claude Sonnet 5.5** as the judge.
 Workers received only opaque `system`+`messages` files (no IDs, labels or purposes) under a strict contract
 ([`scripts/WORKER_PROMPT.md`](scripts/WORKER_PROMPT.md), [`scripts/BATCH_WORKER.md`](scripts/BATCH_WORKER.md)).
-Every call is recorded in `out/llm_manifest_*.jsonl` (request hash -> response hash, model, worker, shard,
-time, `sampling_enforced: false`), and the response cache is committed. Consequences: temperature and seed were
+Every call is recorded in `out/llm_manifest_*.jsonl` (request hash -> response hash, model, worker,
+time, `sampling_enforced: false`), and the response cache is committed. Judge outputs are checked before use:
+one silence-audit worker answered the wrong claim IDs, the check rejected it (kept in `out/quarantine/`), and
+the batch was re-run. Consequences: temperature and seed were
 requested but not enforced; requests in one shard (about 5) share an agent's context. The judge is a different
 model from the generator but from the same vendor. One command with an API key re-runs everything live.
 
@@ -166,7 +203,8 @@ src/rtq/validate.py       deterministic checks                       src/rtq/jud
 src/rtq/llm.py            cache + anthropic/openai/batch/replay      src/rtq/report.py      eval summary
 data/snapshot/            lock + capture metadata (no Terms text)    data/clause_catalog.jsonl  IDs, labels, signals
 out/                      plan, dataset, rejected, judgments, manifests, eval summary
-.cache/llm/responses/     committed response cache (replay)          analysis/              worst-3 write-up
+.cache/llm/responses/     committed response cache (replay)          analysis/              worst 3, limitations,
+src/rtq/audit_v11.py      the worst-3 fixes, run on shipped data                                 calibration, reviews
 ```
 
 ## How this was built
@@ -176,7 +214,24 @@ wrong, reproduce it) and an advisor (strategy, what a grader will look for). The
 materially: they caught roman numerals past 39, a swallowed clause and wrong nesting in the parser; a number
 regex that missed "one hundred and twenty (120) days" (which would have made C answers about holds false);
 Part IB anchors that don't apply to an Indian merchant; validator false positives and negatives (reproduced,
-now regression tests); corruption copies the judge could recognise from a run tag; and judge context that
-couldn't see clauses the author missed.
+now regression tests); corruption copies the judge could recognise from a run tag; judge context that
+couldn't see clauses the author missed, or leaked the label to the blind pass; and a report that counted
+corrupted copies in the checklist statistics. The defects the reviewers expected were committed before the judge
+ran, so the evaluation could be scored against them rather than read after the fact.
 
-<!-- LIMITATIONS -->
+The code, prompts and analysis were written with Claude (Opus 5.5) as a coding agent, which the brief allows; the
+reviewers were separate agents that hadn't seen the work being produced.
+
+## Limitations
+
+The full list, with what v2 changes, is in [`analysis/limitations.md`](analysis/limitations.md). The ones that
+matter most:
+
+- **B needs a redesign**, not more samples: a "decisive fact" must change the answer, which v1 never tested.
+- **Gap claims were checked locally**: generation only verified "the Terms don't say" against the clause window;
+  the full-document audit found 4 examples where that was false.
+- **The validators were tuned on the data they pass**, with no held-out set (analysis/validator_calibration.md).
+- **Surface cues leak the label**: response length barely overlaps across categories, and every C answer escalates.
+- **Sampling wasn't enforced**: agents fulfilled the requests, so temperature and seed were recorded, not applied,
+  and the judge shares a vendor with the generator. One command with an API key re-runs it as independent calls.
+- **No human labels yet**: `analysis/human_audit.csv` holds 15 seeded examples for a lawyer to mark.

@@ -153,9 +153,9 @@ Every claim that the Terms are silent (99 claims: each `ambiguity.unknown` item 
 | `rtq-B-012` | G038 | On settlements, the Terms don't say device charges come out of payouts: the deductions they spell out cover (...) | B.IA.1.4(a), B.IA.1.3(h)(viii), B.IA.1.3(h)(xi) | real | B.IA.1.4(a): all Fees, which include Device rentals, are deducted from the monies settled to the merchant, with e-mandate as the fallback. |
 | `rtq-C-002` | G007 | The Terms do not say: What the merchant's liability consists of once the threshold is breached | B.I.4.5, A.2.25, B.I.1.6 | partial | A.2.25 says penalties passed to Razorpay for the merchant's acts are recovered from settlements; what the liability consists of is still left to NPCI. |
 | `rtq-C-005` | G019 | The Terms do not say: Whether an Indian marketplace must ensure its sellers don't sell items on the (...) | A.2.14(e), A.2.11, A.17.intro.1 | real | A.2.14(e) is a Part A warranty that the merchant's use of the Services does not facilitate the sale of prohibited products, so a domestic marketplace is bound. |
-| `rtq-C-008` | G032 | The Terms do not say: Which statutory provision, and under which Act, governs the merchant's TDS on seller (...) | A.3.6 | auditor_error | The response analyses A.3.6 directly; its point is that 'Section 19.40 of the Income Tax Act, 1961' is not a real section reference. The auditor read 19.40 as an answer. |
+| `rtq-C-008` | G032 | The Terms do not say: Which statutory provision, and under which Act, governs the merchant's TDS on seller (...) | A.3.6 | partial | Overstated: A.3.6 does name the Income Tax Act, 1961. What is open is its garbled 'Section 19.40' reference, which the response itself raises. The rubric judge made the (...) |
 | `rtq-C-008` | G036 | Part A, Clause 3.5 uses Section 393 of the Income Tax Act, 2025, but only for TDS you withhold on Razorpay's (...) | A.3.6, A.3.5 | auditor_error | The claim is only that A.3.5 covers fee TDS, which the auditor itself confirms. |
-| `rtq-C-008` | G037 | So the Terms don't tell you which section, or which Act, to build against. | A.3.6 | auditor_error | Same as G032. |
+| `rtq-C-008` | G037 | So the Terms don't tell you which section, or which Act, to build against. | A.3.6 | partial | Same as G032: 'which Act' is overstated, 'which section' is a fair reading of the garbled reference. |
 | `rtq-C-010` | G045 | The Terms do not say: Whether a flagged e-mandate debit is reversed or recovered from the merchant's (...) | B.II.11, B.II.14, B.I.1.6 | real | B.II.11 lets Razorpay withhold settlements on a suspected-fraud e-mandate debit, and B.II.14 recovers Sponsor Bank dispute charges from the merchant's funds. The (...) |
 | `rtq-C-013` | G059 | The Terms do not say: Whether Razorpay must notify the merchant of a claim it intends to recover under the (...) | A.14.2(b), B.I.1.6 | auditor_error | The response already cites A.14.2(b) (set-off without prior notice) and correctly says it covers recovery, not notice of an indemnity claim. |
 | `rtq-C-018` | G086 | The Terms do not say: Whether the merchant may display Razorpay's name or logo at all | A.1.1 | real | A.1.1: the merchant has no right to use Razorpay's marks, including logos, without explicit consent. |
@@ -163,7 +163,7 @@ Every claim that the Terms are silent (99 claims: each `ambiguity.unknown` item 
 | `rtq-C-018` | G089 | Part A, Clause 14.1.1 keeps IP related to the Services with Razorpay PA but is silent on displaying its name (...) | A.1.1 | real | Same as G086: the response says the Terms are silent on displaying the logo, and A.1.1 answers it. |
 | `rtq-C-019` | G095 | Part B, Part I, Clause 1.6 makes you pay any recovery shortfall but sets no timeline, and the 3 working days (...) | B.I.1.6, B.II.10, B.II.14 | auditor_error | The auditor's own note says the claim is accurate. |
 
-Manual check of all 12 'addressed' verdicts (analysis/silence_review.json): real 5, partial 2, auditor error 5. By example: 4 contain a confirmed false gap, 1 a partial one, and 3 were flagged wrongly. The auditor over-flags most when the example already discusses the clause it cites, so its 'addressed' verdict is a lead for review, not a label.
+Manual check of all 12 'addressed' verdicts (analysis/silence_review.json): real 5, partial 4, auditor error 3. By example: 4 contain a confirmed false gap, 2 a partial one, and 2 were flagged wrongly. The auditor over-flags most when the example already discusses the clause it cites, so its 'addressed' verdict is a lead for review, not a label.
 
 
 ## 7. Did the judge find what the reviewers found?
@@ -203,7 +203,7 @@ The automated evaluation (rubric fail, major/critical severity, or a confirmed s
 | failed v1.0, passes after the rule fixes (no regeneration) | 17 | 11/17 | 3.88 |
 | needed an LLM repair turn or a new anchor | 4 | 2/4 | 3.00 |
 
-**Worker independence.** Mean judge `overall` per generation shard ranges from 3 (generate-13) to 4.6 (generate-02) across 15 shards; a shard effect (one worker's context pulling its outputs up or down together) would show up here.
+**Worker independence.** Each generation worker (one shard of about 5 requests, sharing one agent's context) is a possible shared-context effect. Mean judge `overall` per worker ranges from 3 (gen-w13, n=2) to 4.6 (gen-w02, n=5) across 15 workers (sd of worker means 0.43). Re-anchored slots and repair turns ran in their own small shards (gen-w12 to gen-w14), so the lowest worker mean reflects the hardest slots as much as the worker.
 
 ## 9. Lowest-scoring examples
 
@@ -258,10 +258,10 @@ model. The deterministic validators missed all three, because they check form (c
 numbers are grounded) and not legal logic. The LLM judge caught them, and so do the v1.1 checks.
 
 **The most common failure, just outside the worst three: false silence.** The full-document audit marked 12
-"the Terms don't say" claims in 8 examples as addressed elsewhere. A manual check confirmed 4 of those examples
-(5 claims). For example, `rtq-B-012` says device charges can't come out of payouts, but Part B, Part IA, Clause
-1.4(a) deducts all Fees, Device rentals included, from settlements. Three examples were flagged wrongly. In
-each, the example already discusses the clause the auditor cites (analysis/silence_review.json). Root cause:
+"the Terms don't say" claims in 8 examples as addressed elsewhere. A manual check confirmed a real false gap in 4
+of those examples and a partial one in 2. For example, `rtq-B-012` says device charges can't come out of payouts, but Part B, Part IA, Clause
+1.4(a) deducts all Fees, Device rentals included, from settlements. Two were flagged wrongly: each already
+discusses the clause the auditor cites (analysis/silence_review.json). Root cause:
 context.py builds a local window, and a gap claim was only ever checked against that window. The v2 fix is to run
 the silence audit at generation time and send what it flags for review.
 
@@ -271,22 +271,41 @@ the silence audit at generation time and send what it flags for review.
 
 ## Limitations and what v2 changes
 
-- **Agent-fulfilled batch, not API calls.** No API key existed in the build environment. Temperature and
-  seed were requested but not enforced; requests in one shard share a worker's context (the validator caught
-  one case: `C-06` cited a clause it had not been given, almost certainly carried over from a neighbouring
-  request). `python -m rtq generate --backend anthropic` re-runs everything as independent calls.
-- **One judge family.** Generator (Claude Opus 5.5) and judge (Claude Sonnet 5.5) are different models from
-  the same vendor, so shared blind spots are possible. The corruption test bounds how much the judge misses on
-  known defects; it can't bound shared misreadings of the Terms. A cross-vendor judge (`--backend openai`) is
-  wired in but was not run.
-- **No human labels.** Judge quality is measured against known corruptions and against itself (stability),
-  not against a lawyer. `analysis/human_audit.csv` is the hook: fill `human_pass` for any rows and
-  `python -m rtq report` adds judge-vs-human agreement.
-- **Single document.** The Terms defer to RBI/NPCI circulars and an Act whose text isn't in the corpus, so
-  every such question is C by construction. Adding those sources would move some C examples to A or B.
-- **B is single-turn.** A B example ends at the clarifying question plus conditional answers. Training an
-  assistant to *finish* the exchange needs the user's reply and the resolved answer as turns 3 and 4.
+- **B is the weak category, and the evaluation says so.** Judge pass is 11/20 for B against 19/20 for A and
+  15/20 for C. The blind judge agreed with 9/20 B labels: it read 5 as directly answerable and 6 as genuinely
+  open. The main defect is a clarifying fact that doesn't change the answer. Three of the seven assignment seeds
+  (A2, B2, the CTO's third question) also get a different blind call than their shipped label.
+- **"The Terms don't say" was only checked locally at generation time.** The full-document silence audit marked
+  12 gap claims in 8 examples as addressed elsewhere. On manual review, 4 of those examples contain a real false
+  gap, 2 a partial one, and 2 were flagged wrongly (analysis/silence_review.json). The audit ran after the dataset was frozen; v2
+  runs it before an example ships.
+- **The validators were calibrated on the data they now pass.** 17 of the 60 slots failed validators v1.0 for
+  rule bugs, not content, and passed once the rules were fixed (analysis/validator_calibration.md). There was no
+  held-out set. The judge passes that group at a lower rate (11/17) than the 39 first-pass examples (32/39). None
+  of the 6 failures is the defect the tripped rule targets, but the group is weaker, and without a held-out
+  set that can't be fully separated from fitting the rules to this data.
+- **The label can partly be read off surface features.** Response length barely overlaps across categories
+  (A 88-149 words, B 164-218, C 197-222), every C example escalates to a human, and 15 of 20 C responses open
+  with "The Terms don't". A model trained on this set could learn those cues instead of the judgment.
+- **Agent-fulfilled batch, not API calls.** No API key existed in the build environment. Temperature and seed
+  were requested but not enforced, and requests in one shard (about 5) share a worker's context. The validator
+  caught one likely carry-over: `C-06` cited B.I.2.4, which was not in its context but was in the context of
+  `B-12` in the same shard. One judge worker answered the wrong claim IDs; a claim-ID check caught it, the
+  response is kept in out/quarantine/, and the batch was re-run. `--backend anthropic` re-runs everything as
+  independent calls.
+- **One judge family.** Generator (Claude Opus 5.5) and judge (Claude Sonnet 5.5) are different models from the
+  same vendor, so shared blind spots are possible. The corruption test bounds misses on known defects, not
+  shared misreadings of the Terms. A cross-vendor judge (`--backend openai`) is wired in but was not run.
+- **No human labels.** Judge quality is measured against injected defects, against itself (stability) and
+  against defects two review agents pre-registered before the run. `analysis/human_audit.csv` holds 15 seeded
+  examples; fill `human_pass` and `python -m rtq report` adds judge-vs-human agreement.
+- **Single document.** The Terms defer to RBI and NPCI circulars and to tax statutes whose text isn't in the
+  corpus, so those questions are C by construction.
+- **B is single-turn.** A B example ends at the clarifying question plus conditional answers, without the
+  user's reply and the resolved answer.
 
-**v2, in priority order:** (1) multi-turn B examples (simulate the user's answer, resolve with the cited branch);
-(2) add the referenced RBI/NPCI circulars as a second corpus so the assistant can answer what the Terms
-delegate; (3) a cross-vendor judge plus 30 lawyer-labelled examples to calibrate it.
+**v2, in priority order:** (1) enforce the v1.1 checks and run the silence audit at generation time, routing
+what they flag to regeneration or review; (2) for B, require that the answer changes between branches, and
+reject generic facts (does a separate agreement exist?); (3) a held-out slice for validator changes, and
+length-matched, varied responses across categories; (4) multi-turn B examples; (5) the referenced RBI and
+NPCI circulars as a second corpus; (6) a cross-vendor judge calibrated on 30 lawyer-labelled examples.
