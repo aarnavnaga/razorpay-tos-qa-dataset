@@ -96,6 +96,7 @@ def build(cfg: Config, index: dict):
     exs = {e["id"]: e for e in ds}
     metrics: dict = {}
     L = []
+    APPX = []  # run-hygiene checks, printed after the main story
 
     # ---------------- header
     gen_backends = Counter(e["provenance"]["generator"]["backend"] for e in ds)
@@ -142,10 +143,9 @@ def build(cfg: Config, index: dict):
         words = [len(e["gold"]["response"].split()) for e in es]
         cites = [len(e["gold"]["citations"]) for e in es]
         rows.append([SHORT[c], len(es), orig[(SHORT[c], "assignment_seed")], orig[(SHORT[c], "scenario_seed")],
-                     orig[(SHORT[c], "planned")], f"{mean(words):.0f}", f"{mean(cites):.1f}",
-                     len({t for e in es for t in e["topics"]})])
+                     orig[(SHORT[c], "planned")], f"{mean(words):.0f}", f"{mean(cites):.1f}"])
     L.append(_table(["cat", "n", "assignment seeds", "scenario seeds", "planned", "mean response words",
-                     "mean citations", "distinct topic tags"], rows))
+                     "mean citations"], rows))
     openings = [" ".join(re.findall(r"[a-z']+", e["gold"]["response"].lower())[:3]) for e in ds]
     qopen = [" ".join(re.findall(r"[a-z']+", e["question"].lower())[:3]) for e in ds]
     metrics["opening_diversity"] = round(len(set(openings)) / max(len(ds), 1), 3)
@@ -362,13 +362,17 @@ def build(cfg: Config, index: dict):
                          (r.get("most_serious_issue") or {}).get("severity", "?"),
                          r.get("missed_settling_clause") or "-", "yes" if pid in silence_hit else "no"])
         caught = sum(1 for pid in predicted if pid in judge_failed or pid in severe or pid in silence_hit)
-        metrics["predictions_caught"] = {"caught": caught, "predicted": len(predicted)}
+        flagged_all = {e["id"] for e in ds} & (judge_failed | severe | silence_hit)
+        base = len(predicted) * len(flagged_all) / max(len(ds), 1)
+        metrics["predictions_caught"] = {"caught": caught, "predicted": len(predicted), "flagged_overall": len(flagged_all),
+                                         "expected_by_chance": round(base, 1)}
         L.append("\n## 7. Did the judge find what the reviewers found?\n")
         L.append("Before the judge ran, two review agents read all 60 examples against the clause text and committed their "
                  "findings (analysis/predictions.md, commit `e0ccc3b`). This scores the automated evaluation against them.\n")
         L.append(_table(["predicted defect", "judge: fail", "judge: severity", "judge: missed clause", "silence audit: confirmed false gap"], rows))
         L.append(f"\nThe automated evaluation (rubric fail, major/critical severity, or a confirmed silence-audit gap) flagged **{caught}/{len(predicted)}** "
-                 f"of the pre-registered defects. Judge failures not predicted by the reviewers: "
+                 f"of the pre-registered defects. Base rate: the same signals flag {len(flagged_all)}/{len(ds)} examples overall, so "
+                 f"flagging that many at random would catch about {base:.0f} of {len(predicted)}. Judge failures not predicted by the reviewers: "
                  + (", ".join(f"`{i}`" for i in sorted(judge_failed - set(predicted))) or "none") + ".")
 
     # ---------------- surface leakage
@@ -410,7 +414,7 @@ def build(cfg: Config, index: dict):
         means = sorted((round(mean(v), 2), k, len(v)) for k, v in by_shard.items())
         metrics["overall_by_generation_shard"] = {k: m for m, k, _ in means}
         sd = (sum((m - mean(x[0] for x in means)) ** 2 for m, _, _ in means) / len(means)) ** 0.5
-        L.append(f"\n**Worker independence.** Each generation worker (one shard of about 5 requests, sharing one agent's "
+        APPX.append(f"\n**Worker independence.** Each generation worker (one shard of about 5 requests, sharing one agent's "
                  f"context) is a possible shared-context effect. Mean judge `overall` per worker ranges from {means[0][0]} "
                  f"({means[0][1]}, n={means[0][2]}) to {means[-1][0]} ({means[-1][1]}, n={means[-1][2]}) across "
                  f"{len(by_shard)} workers (sd of worker means {sd:.2f}). Re-anchored slots and repair turns ran in their own "
@@ -450,9 +454,10 @@ def build(cfg: Config, index: dict):
     v11 = audit_v11.run(ds, index, blind, silence_flagged)
     metrics["v1_1_checks"] = v11
     L.append("\n## 10. The fixes, implemented and run against the shipped data\n")
-    L.append("Each fix proposed in the worst-3 analysis below exists as code (src/rtq/audit_v11.py) and was run on all 60 "
-             "shipped examples. It is reported, not enforced, so the v1 dataset and its evaluation stay as generated. A check "
-             "is useful if it fires on the examples the judge failed and stays quiet on the rest.\n")
+    L.append("The deterministic part of each fix in the worst-3 analysis exists as code (src/rtq/audit_v11.py) and was run on "
+             "all 60 shipped examples. It is reported, not enforced, so the v1 dataset and its evaluation stay as generated. "
+             "The checks were written from the worst examples, so their hits on those are regression tests; what they say "
+             "about recall is where else they fire.\n")
     rows = []
     for name in ("branch_xref_consistency", "dissent_gate", "generic_fact", "silence_unverified"):
         ids = sorted(i for i, h in v11.items() if name in h)
@@ -474,15 +479,42 @@ def build(cfg: Config, index: dict):
     det_n = sum(v[1] for v in metrics.get("corruption_detection", {}).values())
     det_k = sum(v[0] for v in metrics.get("corruption_detection", {}).values())
     cat_counts = ", ".join(f"{SHORT[c]} {sum(1 for e in ds if e['category'] == c)}" for c in CATS)
-    L[headline_at] = "\n**Headline.** " + "; ".join([
-        f"{len(ds)} examples ({cat_counts})",
-        f"first-attempt validator pass {_pct(first, n_slots)} of {n_slots} slots",
-        f"judge pass rate {100 * metrics.get('pass_rate', 0):.0f}%",
-        f"examples with any hard flag: {fp}",
-        f"blind category agreement {100 * metrics.get('blind_agreement', 0):.0f}%",
-        f"corruption detection {_pct(det_k, det_n)} ({det_k}/{det_n})",
-    ]) + "."
+    per = []
+    both_n = 0
+    for c in CATS:
+        es = [e for e in ds if e["category"] == c]
+        jp = [e for e in es if passes(rubric.get(e["id"]))]
+        ba = [e for e in es if (blind.get(e["id"]) or {}).get("category") == SHORT[c]]
+        both = [e for e in jp if e in ba]
+        both_n += len(both)
+        per.append([SHORT[c], len(es), f"{len(jp)}/{len(es)}", f"{len(ba)}/{len(es)}", f"{len(both)}/{len(es)}"])
+    metrics["judge_pass_and_blind_agree"] = both_n
+    kinds = metrics.get("corruption_detection", {})
+    lo = min((v[1] for v in kinds.values()), default=0)
+    hi = max((v[1] for v in kinds.values()), default=0)
+    P = {r[0]: r for r in per}
+    pc = metrics.get("predictions_caught", {})
+    st = metrics.get("stability", {})
+    L[headline_at] = ("\n**Verdict.** A and C are in good shape: the judge passes " f"{P['A'][2]} A and {P['C'][2]} C, and the "
+                      f"blind judge agrees with {P['C'][3]} C labels. B is the weak category: the judge passes {P['B'][2]}, the "
+                      f"blind judge agrees with only {P['B'][3]} B labels, and the usual defect is a clarifying fact that doesn't "
+                      "change the answer (section 9 and the worst-3 analysis). The numbers are as trustworthy as the judge's "
+                      f"calibration: it caught {det_k}/{det_n} injected defects ({lo}-{hi} per type, with the clean-data "
+                      f"false-positive rate beside each), gave the same pass/fail on "
+                      f"{round(st.get('pass_agreement', 0) * st.get('n', 0))}/{st.get('n', 0)} re-judged examples, and flagged "
+                      f"{pc.get('caught', '?')}/{pc.get('predicted', '?')} defects that two reviewers committed before it ran "
+                      f"(about {pc.get('expected_by_chance', '?'):.0f} expected by chance). Every signal is still model-generated; "
+                      "there are no human labels yet.\n\n"
+                      + _table(["cat", "n", "judge pass", "blind call agrees", "both (the strictest bar)"],
+                               per + [["all", len(ds), f"{sum(passes(rubric.get(e['id'])) for e in ds)}/{len(ds)}",
+                                       f"{sum((blind.get(e['id']) or {}).get('category') == SHORT[e['category']] for e in ds)}/{len(ds)}",
+                                       f"{both_n}/{len(ds)}"]])
+                      + f"\n\nAlso: {_pct(first, n_slots)} of {n_slots} slots passed the deterministic validators on the first "
+                      f"attempt; {fp} examples carry a hard judge flag.")
 
+    if APPX:
+        L.append("\n## Appendix: run hygiene\n")
+        L.extend(APPX)
     (out / "eval_metrics.json").write_text(json.dumps(metrics, indent=2))
     path = out / "eval_summary.md"
     path.write_text("\n".join(L) + "\n")

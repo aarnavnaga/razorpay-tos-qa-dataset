@@ -126,7 +126,9 @@
   },
   "predictions_caught": {
     "caught": 9,
-    "predicted": 10
+    "predicted": 10,
+    "flagged_overall": 17,
+    "expected_by_chance": 2.8
   },
   "overall_by_generation_shard": {
     "gen-w13": 3,
@@ -192,5 +194,6 @@
     "rtq-C-019": {
       "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
     }
-  }
+  },
+  "judge_pass_and_blind_agree": 37
 }
