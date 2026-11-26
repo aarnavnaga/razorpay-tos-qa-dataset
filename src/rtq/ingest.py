@@ -83,15 +83,19 @@ def build_index(cfg: Config, update_lock: bool = False, allow_drift: bool = Fals
         if r["id"] not in tfidf.vec:
             r["related_quantified"] = []
             continue
-        quantified = [k for k, v in by_id.items() if k in tfidf.vec and k not in exclude and v["signals"]["number"] > 0]
-        if r["signals"]["hold"]:  # a hold/suspend/withhold power: rank other holds that DO carry a duration first
-            pool = [k for k in quantified if by_id[k]["signals"]["hold"]]
-            rest = [k for k in quantified if not by_id[k]["signals"]["hold"]]
+        cand = [k for k in by_id if k in tfidf.vec and k not in exclude]
+        sig = lambda k: by_id[k]["signals"]  # noqa: E731
+        if r["signals"]["hold"]:
+            # A power to hold money: other money holds, those that DO carry a duration first, then those without.
+            tiers = [[k for k in cand if sig(k)["hold"] and sig(k)["number"]],
+                     [k for k in cand if sig(k)["hold"] and not sig(k)["number"]],
+                     [k for k in cand if sig(k)["number"] and not sig(k)["hold"]]]
         else:
-            pool, rest = quantified, []
-        ranked = sorted(pool, key=lambda k: (-tfidf.score(r["id"], k), k))
-        ranked += sorted(rest, key=lambda k: (-tfidf.score(r["id"], k), k))
-        r["related_quantified"] = [k for k in ranked if tfidf.score(r["id"], k) > 0.02][:4]
+            tiers = [[k for k in cand if sig(k)["number"]]]
+        ranked = []
+        for tier in tiers:
+            ranked += sorted((k for k in tier if tfidf.score(r["id"], k) > 0.02), key=lambda k: (-tfidf.score(r["id"], k), k))
+        r["related_quantified"] = ranked[:4]
     write_index(recs, cfg.path("clause_index"))
 
     catalog = cfg.path("clause_catalog")

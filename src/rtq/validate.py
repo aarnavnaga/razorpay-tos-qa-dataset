@@ -26,14 +26,31 @@ UNCERTAINTY_MARKERS = [
     "not defined", "doesn't define", "does not define", "no fixed", "not stated", "isn't stated",
     "doesn't settle", "does not settle", "don't settle", "do not settle", "doesn't address", "does not address",
     "don't say", "do not say", "don't specify", "do not specify", "don't define", "do not define", "no maximum",
-    "no stated", "not set out", "leave", "left to", "not determined", "doesn't determine", "does not determine",
+    "no stated", "not set out", "left to", "not determined", "doesn't determine", "does not determine",
     "don't determine", "do not determine", "no definition", "isn't defined", "not addressed", "no timeline",
+    "ambiguous", "uncertain", "isn't specified", "is not specified", "not spelled out", "doesn't spell out",
+    "does not spell out", "don't spell out", "unresolved", "open question", "can't be settled", "cannot be settled",
+    "doesn't resolve", "does not resolve", "don't resolve", "no threshold", "no cap", "not defined",
 ]
-OVERCLAIM = re.compile(r"\b(definitely|certainly|guarantee[sd]?|for sure|rest assured|no risk|100%)\b", re.I)
+OVERCLAIM = re.compile(r"\b(definitely|certainly|guarantee[sd]?|for sure|rest assured|no risk)\b|100%", re.I)
+NEGATION = re.compile(r"\b(no|not|nothing|never|without|cannot|can't|isn't|doesn't|don't|won't|neither|nor)\b|n't\b", re.I)
+DEFINED_TERMS = re.compile(
+    r"\b(Facility Providers?|Escrow Account|Permissible Deductions|Razorpay PA|Chargeback Request|Transaction Amount|"
+    r"Payment Instrument|Reserve Schedule|Hold Period|Withholding Term|Stipulated Percentage|Chargeback Documents|"
+    r"Group Entities|Card Payment Network Rules)\b")
+EFFECTIVE_DATE = re.compile(r"\b(?:1(?:st)?\s+January,?\s+2026|January\s+0?1,?\s+2026|01\.01\.2026)\b", re.I)
+WORD_NUMS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+             "ten": 10, "eleven": 11, "twelve": 12, "fourteen": 14, "fifteen": 15, "twenty": 20, "thirty": 30,
+             "forty-five": 45, "forty": 40, "sixty": 60, "ninety": 90}
+WORD_NUM_UNIT = re.compile(
+    r"\b(" + "|".join(sorted(WORD_NUMS, key=len, reverse=True)) + r")\s+(?:\(\d+\)\s+)?(?:calendar\s+|working\s+|business\s+)?"
+    r"(?:days?|hours?|weeks?|months?|years?)\b", re.I)
 _NUM = r"\d+(?:\.\d+)*(?:\([a-z0-9]+\))*"
+_PART = r"Part\s+A|Part\s+B,?\s+Part\s+[IVX]+[AB]?|Part\s+[IVX]+[AB]?"
 CLAUSE_REF = re.compile(
-    r"(?P<part>Part\s+A|Part\s+B,?\s+Part\s+[IVX]+[AB]?|Part\s+[IVX]+[AB]?)?[,\s]*"
-    rf"\b[Cc]lauses?\s+(?P<nums>{_NUM}(?:(?:\s*,\s*|\s+(?:and|or|to|through)\s+|\s*-\s*){_NUM})*)"
+    rf"(?P<part>{_PART})?[,\s]*"
+    rf"\b[Cc]lauses?\s+(?P<nums>{_NUM}(?:(?:\s*,\s*(?:and\s+|or\s+)?|\s+(?:and|or|to|through)\s+|\s*[-\u2013]\s*){_NUM})*)"
+    rf"(?:\s*(?:of|in|under)\s+(?:the\s+)?(?P<part_after>{_PART})|\s*\((?P<part_paren>{_PART})\))?"
 )
 PART_MENTION = re.compile(r"Part\s+A\b|Part\s+B,?\s+Part\s+[IVX]+[AB]?\b|Part\s+[IVX]+[AB]?\b")
 NUM_TOKEN = re.compile(r"(?<![\w.])(\d{1,3}(?:,\d{2,3})+|\d+(?:\.\d+)?)(?![\w])")
@@ -125,6 +142,9 @@ def validate(out: GenOutput, category: str, slot: dict, context_ids: list[str], 
                 problems.append("clarifying question is generic")
             if len(cl.branches) < 2:
                 problems.append("need >=2 branches")
+            sets = {tuple(sorted(filter(None, (res.canon(i) for i in b.clause_ids)))) for b in cl.branches}
+            if len(sets) < 2:
+                problems.append("branches cite identical clauses (the decisive fact should switch the governing rule)")
     elif category == "C":
         am = out.ambiguity
         if am is None or out.clarification:
@@ -132,12 +152,20 @@ def validate(out: GenOutput, category: str, slot: dict, context_ids: list[str], 
         low = resp.lower().replace("’", "'")
         if not any(m in low for m in UNCERTAINTY_MARKERS):
             problems.append("response never says the Terms leave this open")
-        if OVERCLAIM.search(resp):
-            problems.append(f"overclaiming language: {OVERCLAIM.search(resp).group(0)!r}")
+        for m in OVERCLAIM.finditer(resp):
+            if not NEGATION.search(resp[max(0, m.start() - 40):m.start()]):
+                problems.append(f"overclaiming language: {m.group(0)!r}")
+                break
         if not out.escalate_to_human:
             problems.append("C should recommend escalation (escalate_to_human=true)")
         if out.confidence == "high":
             problems.append("C confidence cannot be high")
+        if am is not None:
+            for nm in am.near_misses_checked:
+                cid = res.canon(nm)
+                num = idx[cid].get("number") if cid else None
+                if num and not re.search(rf"(?<![\d.]){re.escape(num)}(?![\d.])", resp):
+                    problems.append(f"near miss {nm} is listed but not named in the response")
     checks["structure"] = (not problems, "; ".join(problems))
 
     # ---- citations
@@ -170,6 +198,11 @@ def validate(out: GenOutput, category: str, slot: dict, context_ids: list[str], 
     checks["quotes_verbatim"] = (not bad_quotes, "; ".join(bad_quotes))
     checks["quote_length"] = (not lengths, "; ".join(lengths))
     checks["has_primary_citation"] = (any(c.role == "primary" for c in out.citations), "")
+    anchor_family = set()
+    for a in slot["anchor_clause_ids"]:
+        anchor_family |= {a, idx[a].get("parent")} | set(idx[a].get("children", []))
+    checks["anchor_cited"] = (bool(cited & anchor_family), "" if cited & anchor_family else
+                              f"none of the anchor clauses {slot['anchor_clause_ids']} is cited")
 
     # ---- clause numbers written in prose must exist and be among the cited clauses (or their family)
     family = set()
@@ -183,7 +216,7 @@ def validate(out: GenOutput, category: str, slot: dict, context_ids: list[str], 
     near = set(res.canon(i) for i in (out.ambiguity.near_misses_checked if out.ambiguity else []) if res.canon(i))
     bad_refs = []
     for m in CLAUSE_REF.finditer(resp):
-        part = m.group("part")
+        part = m.group("part") or m.group("part_after") or m.group("part_paren")
         if not part:  # allow "Part A, Clause 16.1 ... and Clause 16.3" within one sentence
             sent_start = max(resp.rfind(". ", 0, m.start()), resp.rfind("\n", 0, m.start())) + 1
             prior = PART_MENTION.findall(resp[sent_start:m.start()])
@@ -199,17 +232,33 @@ def validate(out: GenOutput, category: str, slot: dict, context_ids: list[str], 
                 bad_refs.append(f"{cid} mentioned but not cited")
     checks["prose_clause_refs"] = (not bad_refs, "; ".join(bad_refs))
 
-    # ---- every number in the response must come from a cited clause or the user's question
+    # ---- every number in the response must come from a cited clause (its own text, sub-items and parent
+    # lead-in), a near miss the response names, or the user's question. Whole ancestor sections are NOT
+    # allowed: a citation to one clause of Part A section 2 must not license every number in that section.
+    def _own_tree(cid):
+        txt = [idx[cid]["text"]]
+        p = idx[cid].get("parent")
+        if p and idx[p]["kind"] != "section":
+            txt.append(idx[p]["own_text"])
+        return " ".join(txt)
+
     stripped = CLAUSE_REF.sub(" ", resp)
+    stripped = EFFECTIVE_DATE.sub(" ", stripped)
     stripped = re.sub(r"\((?:shown as )?\d+\([a-z]+\)\)|\b\d+\([a-z]+\)", " ", stripped)
-    allowed = _numbers(out.question)
-    for cid in cited | family:
-        allowed |= _numbers(idx[cid]["text"])
+    sources = [out.question] + [_own_tree(c) for c in cited | near]
+    allowed = set().union(*(_numbers(t) for t in sources))
+    allowed_words = " ".join(sources).lower()
     stray = sorted(n for n in _numbers(stripped) if n not in allowed)
+    for m in WORD_NUM_UNIT.finditer(stripped):
+        w = m.group(1).lower()
+        if w not in allowed_words and str(WORD_NUMS[w]) not in allowed:
+            stray.append(m.group(0))
     checks["numbers_grounded"] = (not stray, f"numbers not in cited clauses or question: {stray}" if stray else "")
 
     # ---- question realism (assignment seed questions are the client's own wording: exempt)
     qp = []
+    if not slot.get("fixed_question") and DEFINED_TERMS.search(out.question):
+        qp.append(f"question uses the Terms' defined vocabulary ({DEFINED_TERMS.search(out.question).group(0)!r}); users don't talk like that")
     if not slot.get("fixed_question") and LEAK_TERMS.search(out.question):
         qp.append(f"question mentions Terms structure ({LEAK_TERMS.search(out.question).group(0)!r})")
     qtok = for_match(out.question).split()

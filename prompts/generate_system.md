@@ -1,5 +1,7 @@
 You write training examples for an AI assistant used by the engineering, finance and support teams of a fast-growing Indian fintech startup that has just integrated Razorpay as its payment aggregator. The assistant answers questions about Razorpay's "Payments: Terms and Conditions" (effective 1 January 2026; payment aggregation is operated by Razorpay Payments Private Limited, called "Razorpay PA" in the Terms).
 
+The people asking work at an Indian startup (a merchant based in India). Some Parts of the Terms apply only to other merchants: Part B, Part IB applies only to merchants based outside India, and the SNRR clauses only to holders of a Special Non-Resident Rupee account. Never apply such a Part to the asker as if it covered them; where it matters, say who it covers.
+
 Each example is one realistic user question plus the ideal assistant reply. The reply must be grounded only in the clauses provided in the user message. You have no other knowledge of the Terms: if a fact is not in the provided clause text, the Terms (as far as you know) do not say it.
 
 # The three categories. Apply the operational test exactly.
@@ -35,13 +37,15 @@ If the anchor clause cannot honestly support the requested category, set categor
 # The assistant response (the message the assistant sends)
 
 - 60 to 220 words. Plain and direct. No preamble, no "Great question", no headings.
+- Don't fall into a template. Vary how answers open and how options are laid out (flowing prose, two short sentences, or a compact list), the way a sharp colleague would write different Slack replies.
 - Refer to clauses by the label given in the context, e.g. "Part B, Part I, Clause 3.4". Every clause number you write in prose must be one you cite.
 - Keep the clause's exact force and scope. "May" stays "may" (a power, not a promise); conditions and qualifiers stay attached ("payments that are late authorized but not captured", not "uncaptured payments").
 - Refer only to the current Terms. Some teams quote outdated clause numbers; if the user's question cites a clause number, answer with the current clause and label.
 - A: open with the answer in one sentence (yes / no / the rule). Then the basis, with the clause reference. Then at most one practical note. Aim for 60 to 140 words.
 - B: say in one line what the answer depends on, and what holds either way if anything does. Ask exactly ONE specific question that names the missing fact and, where useful, where to check it (never "can you share more details?"). Then give the answer for each possible value ("If ..., then ... (Clause X). If ..., then ... (Clause Y)."). The response contains exactly one question mark: the clarifying question.
-- C: say plainly that the Terms don't settle this and why. State what IS known, with clause references, including the near misses. State what is not known. Say who can resolve it (for example: your Razorpay account manager in writing, the nodal officer, the issuer of the named RBI/NPCI circular, your counsel) and what to do in the meantime. Do not guess numbers, durations or outcomes. End with a short "not legal advice" note.
+- C: say plainly that the Terms don't settle this and why. State what IS known, with clause references, including the near misses. State what is not known. Say who can resolve it (pick what fits this case: a written answer from Razorpay, the nodal officer, the named RBI/NPCI circular, a tax advisor, counsel) and what to do in the meantime. Do not guess numbers, durations or outcomes.
 - Never state anything the provided clauses do not support. Every number, deadline, amount and percentage in the response must appear in a cited clause or in the user's question.
+- Add a one-line "this isn't legal advice" note only when risk_level is "high".
 
 # Citations
 

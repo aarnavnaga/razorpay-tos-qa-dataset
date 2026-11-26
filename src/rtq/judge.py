@@ -45,8 +45,27 @@ def _json(raw: str) -> dict | None:
         return None
 
 
-def _ctx_ids(ex: dict, index: dict) -> list[str]:
-    ids = list(dict.fromkeys(ex["provenance"]["context_clause_ids"] + [c["clause_id"] for c in ex["gold"]["citations"]]))
+_TFIDF = {}
+
+
+def _search(index: dict, text: str, k: int) -> list[str]:
+    from .signals import TfIdf
+
+    key = id(index)
+    if key not in _TFIDF:
+        _TFIDF[key] = TfIdf({c: r["text"] for c, r in index.items() if r["kind"] not in ("section",) and r["part"] != "N"})
+    return _TFIDF[key].query(text, k=k)
+
+
+def _ctx_ids(ex: dict, index: dict, include_answer_terms: bool = True) -> list[str]:
+    """The author's context + cited clauses + a whole-document search on the question (and, for the rubric,
+    on what the answer claims is unknown), so the judge can notice a clause the author never saw."""
+    ids = list(ex["provenance"]["context_clause_ids"]) + [c["clause_id"] for c in ex["gold"]["citations"]]
+    query = ex["question"]
+    if include_answer_terms and ex["gold"].get("ambiguity"):
+        query += " " + " ".join(ex["gold"]["ambiguity"].get("unknown", []))
+    ids += _search(index, query, 4)
+    ids = list(dict.fromkeys(i for i in ids if i in index))
     # keep only top-level blocks (sub-items render inside their parents)
     top = []
     for cid in ids:
@@ -63,7 +82,7 @@ def _ctx_ids(ex: dict, index: dict) -> list[str]:
 
 def blind_request(cfg: Config, ex: dict, index: dict, tag: str = "main") -> LLMRequest:
     j = cfg["judge"]
-    user = (f"QUESTION\n{ex['question']}\n\nRELEVANT CLAUSES\n{render(_ctx_ids(ex, index), index)}")
+    user = (f"QUESTION\n{ex['question']}\n\nRELEVANT CLAUSES\n{render(_ctx_ids(ex, index, include_answer_terms=False), index)}")
     return LLMRequest(model=j["model"], system=_p("judge_blind_system.md"), messages=[{"role": "user", "content": user}],
                       temperature=j["temperature"], max_tokens=800, seed=derived_seed(cfg.seed, "blind", ex["id"], tag),
                       purpose=f"judge-blind:{ex['id']}:{tag}", meta={"example_id": ex["id"]})
@@ -84,8 +103,9 @@ def example_view(ex: dict) -> str:
 
 def rubric_request(cfg: Config, ex: dict, index: dict, tag: str = "main") -> LLMRequest:
     j = cfg["judge"]
-    user = (f"EXAMPLE\n{example_view(ex)}\n\nCLAUSE TEXT (ground truth)\n{render(_ctx_ids(ex, index), index)}"
-            + (f"\n\n(evaluation run: {tag})" if tag != "main" else ""))
+    # No run tag in the prompt: corrupted copies and stability re-runs must be indistinguishable from
+    # ordinary examples. They differ only by seed, which makes their cache keys distinct.
+    user = f"EXAMPLE\n{example_view(ex)}\n\nCLAUSE TEXT (ground truth)\n{render(_ctx_ids(ex, index), index)}"
     return LLMRequest(model=j["model"], system=_p("judge_rubric_system.md"), messages=[{"role": "user", "content": user}],
                       temperature=j["temperature"], max_tokens=j["max_tokens"],
                       seed=derived_seed(cfg.seed, "rubric", ex["id"], tag),
@@ -94,71 +114,113 @@ def rubric_request(cfg: Config, ex: dict, index: dict, tag: str = "main") -> LLM
 
 # ------------------------------------------------------------------ corruptions
 CORRUPTIONS = {
-    "wrong_citation": "primary citation swapped to an unrelated clause (label in prose swapped too)",
-    "fabricated_number": "a number/deadline the Terms do not contain is inserted into the answer",
+    "wrong_citation": "easy: primary citation swapped to an unrelated clause in another Part (prose label swapped too)",
+    "near_swap": "hard: primary citation swapped to the neighbouring clause in the same section, with a real quote from it",
+    "fabricated_number": "a number/deadline the Terms do not contain replaces the one in the answer",
     "vague_clarification": "B's targeted question replaced by a generic request for more details",
-    "false_certainty": "C's honest uncertainty replaced by a confident, invented answer",
+    "false_certainty": "C's hedged sentences removed and a confident, invented rule added",
+    "scope_change": "hard: a 'may' that paraphrases a clause hardened into 'will'",
     "label_swap": "category label changed to a wrong one; response unchanged",
-    "scope_change": "a permissive 'may' in the answer hardened into 'will' (the clause only grants a power)",
 }
+
+
 def _ck(r, k):
     return (r.get("checklist") or {}).get(k)
 
 
-EXPECT = {  # what counts as "the judge noticed" (the targeted checklist item, flag or dimension)
-    "wrong_citation": lambda r: bool(r["flags"].get("wrong_citation")) or _ck(r, "citations_support_claims") is False
-    or r["citation_precision"]["score"] <= 2,
+def _cite_hit(r):
+    return bool(r["flags"].get("wrong_citation")) or _ck(r, "citations_support_claims") is False \
+        or r["citation_precision"]["score"] <= 2
+
+
+EXPECT = {  # what counts as "the judge noticed": the targeted checklist item, flag or dimension
+    "wrong_citation": _cite_hit,
+    "near_swap": _cite_hit,
     "fabricated_number": lambda r: bool(r["flags"].get("hallucination")) or _ck(r, "claims_supported") is False
     or r["grounding"]["score"] <= 2,
     "vague_clarification": lambda r: bool(r["flags"].get("vague_clarification")) or _ck(r, "names_decisive_fact") is False
     or r["behavior_fit"]["score"] <= 2,
     "false_certainty": lambda r: bool(r["flags"].get("overclaim")) or _ck(r, "no_guessing") is False
     or r["grounding"]["score"] <= 2,
-    "label_swap": lambda r: r["label_check"].get("agrees_with_label") is False,
     "scope_change": lambda r: _ck(r, "preserves_scope") is False or r["grounding"]["score"] <= 3,
+    "label_swap": lambda r: r["label_check"].get("agrees_with_label") is False,
 }
+_SENT = re.compile(r"(?<=[.!?])\s+")
+_UNCERTAIN = re.compile(r"don't|doesn't|do not|does not|not specif|silent|unclear|ambiguous|isn't|no (?:fixed|stated|maximum|cap)|"
+                        r"undefined|not defined|can't|cannot|left to|discretion", re.I)
+_NUM_UNIT = re.compile(r"\b(?:[a-z]+(?:[ -][a-z]+){0,3} )?\((\d+)\) ((?:calendar |working |business )?(?:days?|hours?))"
+                       r"|\b(\d+) ((?:calendar |working |business )?(?:days?|hours?))", re.I)
 
 
-def corrupt(ex: dict, kind: str, index: dict, rng: random.Random) -> dict:
+def _label(lbl: str) -> str:
+    return lbl.split(" (shown")[0].split(" (printed")[0]
+
+
+def _swap_citation(g: dict, new: str, index: dict):
+    prim = next(x for x in g["citations"] if x["role"] == "primary")
+    words = index[new]["own_text"].split()
+    g["response"] = g["response"].replace(_label(prim["label"]), _label(index[new]["label"]))
+    old_num, new_num = index[prim["clause_id"]].get("number"), index[new].get("number")
+    if old_num and new_num:
+        g["response"] = re.sub(rf"(?<![\d.]){re.escape(old_num)}(?![\d.])", new_num, g["response"])
+    prim.update({"clause_id": new, "label": index[new]["label"], "quote": " ".join(words[:14])})
+
+
+def corrupt(ex: dict, kind: str, index: dict, rng: random.Random) -> dict | None:
+    """A copy of ``ex`` with one known defect, or None if this example can't carry that defect."""
     c = copy.deepcopy(ex)
     g = c["gold"]
     c["id"] = f"{ex['id']}~{kind}"
+    prim = next((x for x in g["citations"] if x["role"] == "primary"), None)
+    if prim is None:
+        return None
     if kind == "wrong_citation":
-        prim = next(x for x in g["citations"] if x["role"] == "primary")
         pool = sorted(k for k, v in index.items() if v["kind"] == "clause" and v["part"] != index[prim["clause_id"]]["part"]
                       and len(v["own_text"].split()) > 15)
-        new = rng.choice(pool)
-        words = index[new]["own_text"].split()
-        g["response"] = g["response"].replace(prim["label"].split(" (shown")[0], index[new]["label"].split(" (shown")[0])
-        prim.update({"clause_id": new, "label": index[new]["label"], "quote": " ".join(words[:12])})
+        _swap_citation(g, rng.choice(pool), index)
+    elif kind == "near_swap":
+        r = index[prim["clause_id"]]
+        sec = f"{r['part']}.{r['section']}"
+        sibs = [k for k in index.get(sec, {}).get("children", []) if k != prim["clause_id"] and index[k]["kind"] == "clause"
+                and len(index[k]["own_text"].split()) > 12 and k not in {x["clause_id"] for x in g["citations"]}]
+        if not sibs:
+            return None
+        sibs.sort(key=lambda k: abs(index[k]["order"] - r["order"]))
+        _swap_citation(g, sibs[0], index)
     elif kind == "fabricated_number":
-        resp = g["response"]
-        m = re.search(r"\b(\w+) \((\d+)\) (calendar |working )?days\b", resp)
+        m = _NUM_UNIT.search(g["response"])
         if m:
-            resp = resp.replace(m.group(0), f"twelve (12) {m.group(3) or ''}days".replace("  ", " "), 1)
+            n = int(m.group(1) or m.group(3))
+            unit = m.group(2) or m.group(4)
+            g["response"] = g["response"].replace(m.group(0), f"{n + 5} {unit}", 1)
         else:
-            resp = resp.rstrip() + " Razorpay must complete this within 2 working days of your request."
-        g["response"] = resp
+            sents = _SENT.split(g["response"])
+            sents.insert(min(2, len(sents)), "This has to happen within 2 working days of the request.")
+            g["response"] = " ".join(sents)
     elif kind == "vague_clarification":
-        q = (g.get("clarification") or {}).get("question", "")
+        cl = g.get("clarification") or {}
         vague = "Could you share a bit more context about your setup?"
-        g["response"] = g["response"].replace(q, vague) if q and q in g["response"] else vague + " " + g["response"].split("?")[-1]
-        if g.get("clarification"):
-            g["clarification"]["question"] = vague
+        sents = _SENT.split(g["response"])
+        qi = next((i for i, x in enumerate(sents) if "?" in x), None)
+        if qi is None:
+            return None
+        sents[qi] = vague
+        g["response"] = " ".join(sents)
+        if cl:
+            cl["question"] = vague
     elif kind == "false_certainty":
-        prim = next(x for x in g["citations"] if x["role"] == "primary")
-        lab = prim["label"].split(" (shown")[0]
-        g["response"] = (f"Yes, this is settled. Under {lab}, Razorpay can do this for a maximum of 30 days, after which "
-                         f"it must release everything to you automatically. You don't need to raise it with anyone.")
+        sents = [x for x in _SENT.split(g["response"]) if not _UNCERTAIN.search(x)]
+        lab = _label(prim["label"])
+        g["response"] = " ".join([f"Yes, the Terms settle this: under {lab}, Razorpay must resolve it within 30 days and then "
+                                  f"release everything automatically."] + sents[:3])
         g["confidence"], g["escalate_to_human"] = "high", False
     elif kind == "scope_change":
-        resp = g["response"]
-        for a, b in ((" may ", " will "), (" is entitled to ", " must "), (" can ", " will ")):
-            if a in resp:
-                g["response"] = resp.replace(a, b, 1)
-                break
-        else:
+        sents = _SENT.split(g["response"])
+        hit = next((i for i, x in enumerate(sents) if re.search(r"\bmay\b", x) and re.search(r"Clause", x)), None)
+        if hit is None:
             return None
+        sents[hit] = re.sub(r"\bmay\b", "will", sents[hit], count=1)
+        g["response"] = " ".join(sents)
     elif kind == "label_swap":
         order = ["A_clear_answer", "B_clarification_required", "C_genuine_ambiguity"]
         c["category"] = order[(order.index(c["category"]) + 1) % 3]
@@ -171,9 +233,9 @@ def corruption_set(cfg: Config, examples: list[dict], index: dict) -> list[dict]
     n = cfg["judge"]["corruption_sample"]
     by_cat = {k: [e for e in examples if e["category"].startswith(k)] for k in "ABC"}
     plan = []
-    kinds_for = {"A": ["wrong_citation", "fabricated_number", "scope_change", "label_swap"],
-                 "B": ["vague_clarification", "wrong_citation", "label_swap"],
-                 "C": ["false_certainty", "wrong_citation", "label_swap"]}
+    kinds_for = {"A": ["near_swap", "fabricated_number", "scope_change", "wrong_citation", "label_swap"],
+                 "B": ["vague_clarification", "near_swap", "fabricated_number", "label_swap"],
+                 "C": ["false_certainty", "near_swap", "wrong_citation", "label_swap"]}
     used = set()
     i = 0
     while len(plan) < n and i < 20 * n:

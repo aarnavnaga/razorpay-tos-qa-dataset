@@ -9,12 +9,18 @@ cache is written to `runs/batch/requests/<key>.json`:
  "temperature": 0.8, "max_tokens": 3000, "seed": 123, "purpose": "generate:A-03:B.I.4.4:a0", "meta": {...}}
 ```
 
-A worker fulfils a request by writing `runs/batch/responses/<key>.json`:
+A worker fulfils a request by writing the assistant's reply, verbatim, to
+`runs/batch/responses/<key>.txt`. The orchestrator then attributes the shard's responses to the model
+and worker that produced them:
 
-```json
-{"key": "<same key>", "content": "<the assistant message, verbatim>",
- "fulfilled_by": "<model that produced it>", "worker": "<worker id>", "fulfilled_at": "<UTC ISO time>"}
 ```
+python -m rtq batch-record --shard shard_03 --worker gen-w03 --model claude-opus-5-5
+```
+
+which appends `{"key", "fulfilled_by", "worker", "fulfilled_at"}` lines to
+`runs/batch/responses/_fulfilment_<worker>.jsonl`. A response with no attribution is treated as still
+pending and is never cached. (A `<key>.json` with `{"key", "content", "fulfilled_by", ...}` is also
+accepted, e.g. from a Message Batches results file.)
 
 Re-running the same stage then moves each response into the content-addressed cache
 (`.cache/llm/responses/`) and continues. Keys bind a response to the exact prompt: a response

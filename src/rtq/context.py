@@ -2,17 +2,30 @@
 
 Priority order, filled until the character budget runs out:
 1. anchor clauses (with all their sub-items)
-2. their parent clause, if the anchor is a sub-item
-3. clauses the anchors cross-reference ("subject to clause 2.1 ...")
-4. the rest of the anchor's section (B and C need the neighbouring rules to build branches
-   or to state what *is* known)
-5. definitions whose defined term appears in the anchors
-6. lexically related clauses from elsewhere in the document (TF-IDF), which is how a C example
-   about suspension finds the reserve and termination-withholding rules
+2. designer-specified extra clauses (scenario seeds)
+3. the anchor's parent clause, if the anchor is a sub-item
+4. the scope clause of the anchor's Part (who that Part applies to, e.g. Part IB 1.1 "merchants based
+   outside India"), so the generator can't apply a Part to someone it doesn't cover
+5. clauses the anchors cross-reference ("subject to clause 2.1 ...")
+6. neighbouring clauses in the anchor's section (all of it for B/C when the section is small,
+   the nearest few otherwise)
+7. definitions whose defined term appears in the anchors
+8. near misses (B/C): similar clauses elsewhere that state a number or duration, or another hold power.
+   A C claim that "the Terms are silent" has to survive these.
+9. lexically related clauses elsewhere (TF-IDF)
+
+Items 8 and 9 are "nearby" clauses. ``usage`` counts how many slots each nearby clause has been
+given to; past ``usage_cap`` it is skipped, so one clause can't dominate the dataset's answers.
 """
 from __future__ import annotations
 
 import re
+from collections import Counter
+
+SCOPE_CLAUSES = {"B.IA": "B.IA.1.1", "B.IB": "B.IB.1.1", "B.III": "B.III.1", "B.IV": "B.IV.1",
+                 "B.VI": "B.VI.intro.1", "B.VII": "B.VII.intro.1", "B.VIII": "B.VIII.intro.1"}
+SECTION_SCOPE = {("B.I", "8"): "B.I.8.1"}
+BIG_SECTION = 15
 
 
 def _defs_used(text: str, index: dict[str, dict]) -> list[str]:
@@ -27,21 +40,31 @@ def _defs_used(text: str, index: dict[str, dict]) -> list[str]:
 
 
 def assemble(anchor_ids: list[str], category: str, index: dict[str, dict], max_chars: int,
-             extra_ids: list[str] | None = None) -> list[str]:
+             extra_ids: list[str] | None = None, usage: Counter | None = None, usage_cap: int = 10**6) -> list[str]:
+    extra_ids = extra_ids or []
     order: list[str] = []
+    nearby: set[str] = set()
 
-    def add(cid):
-        if cid and cid in index and cid not in order and index[cid]["kind"] != "section":
-            order.append(cid)
+    def add(cid, is_nearby=False):
+        if not cid or cid not in index or cid in order or index[cid]["kind"] == "section":
+            return
+        if is_nearby:
+            if usage is not None and usage[cid] >= usage_cap:
+                return
+            nearby.add(cid)
+        order.append(cid)
 
     for a in anchor_ids:
         add(a)
-    for x in extra_ids or []:  # designer-specified context (scenario seeds) ranks right after the anchors
+    for x in extra_ids:
         add(x)
     for a in anchor_ids:
         p = index[a].get("parent")
         if p and index[p]["kind"] != "section":
             add(p)
+    for a in anchor_ids:
+        r = index[a]
+        add(SECTION_SCOPE.get((r["part"], r["section"])) or SCOPE_CLAUSES.get(r["part"]))
     for a in anchor_ids:
         for x in index[a].get("xrefs", []):
             for cid in x["resolved"]:
@@ -50,33 +73,44 @@ def assemble(anchor_ids: list[str], category: str, index: dict[str, dict], max_c
                         add(ch)
                 else:
                     add(cid)
-    if category in ("B", "C"):
-        for a in anchor_ids:
-            sec = f"{index[a]['part']}.{index[a]['section']}"
-            if sec in index:
-                for ch in index[sec]["children"]:
-                    add(ch)
+    for a in anchor_ids:
+        sec = f"{index[a]['part']}.{index[a]['section']}"
+        if sec not in index or index[sec]["kind"] != "section":
+            continue
+        kids = sorted(index[sec]["children"], key=lambda k: index[k]["order"])
+        top = a
+        while index[top].get("parent") and index[top]["parent"] != sec:
+            top = index[top]["parent"]
+        if category in ("B", "C") and len(kids) <= BIG_SECTION:
+            window = kids
+        else:
+            i = kids.index(top) if top in kids else 0
+            span = 2 if category == "A" else 4
+            window = kids[max(0, i - span): i + span + 1]
+        for ch in window:
+            add(ch)
     anchor_text = " ".join(index[a]["text"] for a in anchor_ids)
     for d in _defs_used(anchor_text, index)[:3]:
         add(d)
-    if category in ("B", "C"):  # near misses first: clauses elsewhere that state a number/duration
+    if category in ("B", "C"):
         for a in anchor_ids:
             for cid in index[a].get("related_quantified", [])[: (4 if category == "C" else 2)]:
-                add(cid)
-    k = 2 if category == "A" else 4
+                add(cid, is_nearby=True)
+    anchor_topics = {t for a in anchor_ids for t in index[a].get("topics", [])}
+    anchor_parts = {index[a]["part"] for a in anchor_ids}
     for a in anchor_ids:
-        for cid in index[a].get("related", [])[:k]:
-            add(cid)
+        rel = index[a].get("related", [])
+        if category == "A":  # keep A focused: only related clauses in the same Part or on the same topic
+            rel = [c for c in rel if index[c]["part"] in anchor_parts or anchor_topics & set(index[c].get("topics", []))][:2]
+        for cid in rel[:4]:
+            add(cid, is_nearby=True)
 
-    # Drop descendants of clauses already included in full (their text is inside the parent's).
+    # Drop descendants of clauses already included in full (their text renders inside the parent).
+    keep_always = set(anchor_ids) | set(extra_ids)
     kept = []
     for cid in order:
-        if cid in anchor_ids or cid in (extra_ids or []):
-            kept.append(cid)
-            continue
-        anc = index[cid].get("parent")
-        covered = False
-        while anc:
+        anc, covered = index[cid].get("parent"), False
+        while anc and cid not in keep_always:
             if anc in order:
                 covered = True
                 break
@@ -87,10 +121,12 @@ def assemble(anchor_ids: list[str], category: str, index: dict[str, dict], max_c
     out, used = [], 0
     for cid in kept:
         n = len(index[cid]["text"]) + 120
-        if out and used + n > max_chars:
+        if out and used + n > max_chars and cid not in keep_always:
             continue
         out.append(cid)
         used += n
+    if usage is not None:
+        usage.update(c for c in out if c in nearby)
     return out
 
 

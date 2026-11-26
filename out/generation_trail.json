@@ -23,6 +23,22 @@
   "status": "pending",
   "trail": []
  },
+ "SCN-A1": {
+  "status": "pending",
+  "trail": []
+ },
+ "SCN-A2": {
+  "status": "pending",
+  "trail": []
+ },
+ "SCN-A3": {
+  "status": "pending",
+  "trail": []
+ },
+ "SCN-B0": {
+  "status": "pending",
+  "trail": []
+ },
  "SCN-B1": {
   "status": "pending",
   "trail": []
@@ -56,6 +72,14 @@
   "trail": []
  },
  "SCN-C5": {
+  "status": "pending",
+  "trail": []
+ },
+ "SCN-C6": {
+  "status": "pending",
+  "trail": []
+ },
+ "SCN-C7": {
   "status": "pending",
   "trail": []
  },
@@ -119,18 +143,6 @@
   "status": "pending",
   "trail": []
  },
- "A-15": {
-  "status": "pending",
-  "trail": []
- },
- "A-16": {
-  "status": "pending",
-  "trail": []
- },
- "A-17": {
-  "status": "pending",
-  "trail": []
- },
  "B-01": {
   "status": "pending",
   "trail": []
@@ -179,10 +191,6 @@
   "status": "pending",
   "trail": []
  },
- "B-13": {
-  "status": "pending",
-  "trail": []
- },
  "C-01": {
   "status": "pending",
   "trail": []
@@ -228,14 +236,6 @@
   "trail": []
  },
  "C-12": {
-  "status": "pending",
-  "trail": []
- },
- "C-13": {
-  "status": "pending",
-  "trail": []
- },
- "C-14": {
   "status": "pending",
   "trail": []
  }

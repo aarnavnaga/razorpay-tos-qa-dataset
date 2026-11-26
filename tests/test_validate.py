@@ -97,3 +97,34 @@ def test_unqualified_clause_ref_fails(res):
             citations=_a().citations + [{"clause_id": "B.I.3.1", "quote": "Refunds are at Your discretion",
                                          "role": "supporting", "supports": "refund discretion"}])
     assert validate(ok, "A", SLOT, CTX, res, VCFG)["prose_clause_refs"]["passed"]
+
+
+def _c(resp, **kw):
+    base = dict(short_answer=None, confidence="low", escalate_to_human=True, ambiguity={
+        "type": "silent", "known": [{"statement": "fees payable", "clause_ids": ["B.I.3.2"]}], "unknown": ["timing"],
+        "why_unresolvable": "no timeline", "who_can_resolve": "account manager", "interim_posture": "plan for no refund",
+        "next_steps": ["ask Razorpay"]}, response=resp)
+    base.update(kw)
+    return _a(**base)
+
+
+def test_review_false_positives_now_pass(res):
+    """Cases the stage-2 adversarial review showed were wrongly rejected."""
+    c = _c("This is genuinely ambiguous: when fees are reversed isn't specified. Nothing in the Terms guarantees a "
+           "refund of fees; Part B, Part I, Clauses 3.1, and 3.2 cover refunds and fees (effective 1 January 2026) "
+           "but say nothing about timing. Ask your account manager in writing.")
+    checks = validate(c, "C", SLOT, CTX, res, VCFG)
+    assert checks["structure"]["passed"], checks["structure"]
+    assert checks["numbers_grounded"]["passed"], checks["numbers_grounded"]
+    for resp in ["Yes. Fees remain payable on each transaction even when you refund, under Clause 3.2 of Part B, Part I.",
+                 "Yes. Fees remain payable on each transaction even when you refund (Clause 3.2 (Part B, Part I))."]:
+        assert validate(_a(response=resp), "A", SLOT, CTX, res, VCFG)["prose_clause_refs"]["passed"], resp
+
+
+def test_review_false_negatives_now_fail(res):
+    bad = _a(response=_a().response + " Disputes must be raised within ten working days.")
+    assert not validate(bad, "A", SLOT, CTX, res, VCFG)["numbers_grounded"]["passed"]
+    off_anchor = dict(SLOT, anchor_clause_ids=["A.16.1"])
+    assert not validate(_a(), "A", off_anchor, CTX + ["A.16.1"], res, VCFG)["anchor_cited"]["passed"]
+    jargon = _a(question="Does Razorpay PA still take its fee from the Transaction Amount after we refund the buyer?")
+    assert not validate(jargon, "A", SLOT, CTX, res, VCFG)["question_realism"]["passed"]

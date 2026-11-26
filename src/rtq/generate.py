@@ -1,10 +1,12 @@
 """Stage 3: generate, validate, repair, re-anchor, dedup, assemble the dataset.
 
 Per slot the state machine is:
-  attempt 0 -> validate -> pass: keep
-                        -> category_fit false: re-anchor to the slot's next fallback anchor (max 2)
-                        -> other failures: one repair turn with the validator report (max ``repair_attempts``)
-  still failing -> rejected (kept in out/rejected.jsonl with reasons)
+  attempt 0 -> category_fit false (read from the raw JSON, before schema checks): try the slot's next
+                 fallback anchor (max 2); assignment/scenario seeds have none and are reported as rejected
+            -> validators pass: keep
+            -> otherwise: one repair turn with the validator report (``repair_attempts``)
+  repair still failing -> rejected (out/rejected.jsonl, with every failed check)
+Reserve slots run only for categories that end up short of ``per_category`` after the primary slots.
 
 All LLM calls go through the cache, so this stage is resumable and idempotent: with the batch
 backend it stops when requests are pending and continues from where it left off on the next run.
@@ -43,7 +45,10 @@ def prompt_sha() -> str:
 def build_request(cfg: Config, slot: dict, anchors: list[str], index: dict, attempt: int,
                   history: list[dict] | None = None) -> tuple[LLMRequest, list[str]]:
     g = cfg["generation"]
-    ctx = assemble(anchors, slot["category"], index, g["context_max_chars"], extra_ids=slot.get("extra_context_ids", []))
+    if anchors == slot["anchor_clause_ids"] and slot.get("context_ids"):
+        ctx = slot["context_ids"]  # assembled once by the planner (with the cross-slot reuse cap)
+    else:
+        ctx = assemble(anchors, slot["category"], index, g["context_max_chars"], extra_ids=slot.get("extra_context_ids", []))
     fixed = ""
     if slot.get("fixed_question"):
         fixed = (f"\nUse this exact user question, word for word, as \"question\": {slot['fixed_question']!r}\n"
@@ -63,7 +68,7 @@ def build_request(cfg: Config, slot: dict, anchors: list[str], index: dict, atte
         temperature=g["temperature"], max_tokens=g["max_tokens"],
         seed=derived_seed(cfg.seed, "generate", slot["slot_id"], ",".join(anchors), str(attempt)),
         purpose=f"generate:{slot['slot_id']}:{','.join(anchors)}:a{attempt}",
-        meta={"slot_id": slot["slot_id"], "category": slot["category"], "attempt": attempt},
+        meta={"slot_id": slot["slot_id"], "category": slot["category"], "topic": slot["topic"], "attempt": attempt},
     )
     return req, allowed_ids(ctx, index)
 
@@ -81,6 +86,10 @@ def run_slot(cfg: Config, llm: LLM, slot: dict, index: dict, res: ClauseResolver
                 rec = llm.complete(req)
             except Pending:
                 return {"status": "pending", "trail": trail}
+            if _refused(rec["content"]):  # the generator says this anchor can't honestly support the category
+                trail.append({"anchors": anchors, "attempt": attempt, "request_key": rec["key"],
+                              "failed": {"category_fit": _refusal_reason(rec["content"])}})
+                break
             out, err = parse_output(rec["content"])
             s2 = {**slot, "anchor_clause_ids": anchors}
             checks = ({"schema": {"passed": False, "detail": err}} if out is None
@@ -90,14 +99,32 @@ def run_slot(cfg: Config, llm: LLM, slot: dict, index: dict, res: ClauseResolver
             if all_passed(checks):
                 return {"status": "passed", "out": out, "checks": checks, "rec": rec, "anchors": anchors,
                         "context_ids": ctx_ids, "attempts": len(trail), "trail": trail}
-            if out is not None and not checks["category_fit"]["passed"]:
-                break  # this anchor can't support the category; try the next anchor
+            if attempt == cfg["generation"]["repair_attempts"]:
+                return {"status": "rejected", "trail": trail}  # a failed repair is final; no anchor-hopping
             history = history + [
                 {"role": "assistant", "content": rec["content"]},
                 {"role": "user", "content": "Your example failed these automatic checks:\n" + failure_feedback(checks)
                  + "\n\nFix every issue and return the complete JSON object again, following all the original rules."},
             ]
     return {"status": "rejected", "trail": trail}
+
+
+def _raw_json(content: str) -> dict | None:
+    t = content.strip()
+    s, e = t.find("{"), t.rfind("}")
+    try:
+        return json.loads(t[s:e + 1]) if s >= 0 and e > s else None
+    except json.JSONDecodeError:
+        return None
+
+
+def _refused(content: str) -> bool:
+    d = _raw_json(content)
+    return bool(d) and isinstance(d.get("category_fit"), dict) and d["category_fit"].get("fits") is False
+
+
+def _refusal_reason(content: str) -> str:
+    return str((_raw_json(content) or {}).get("category_fit", {}).get("reason", ""))[:300]
 
 
 def to_example(cfg: Config, slot: dict, r: dict, index: dict, lock: dict, ex_id: str) -> Example:
@@ -140,10 +167,17 @@ def to_example(cfg: Config, slot: dict, r: dict, index: dict, lock: dict, ex_id:
 
 
 def dedup(examples: list[Example], threshold: int) -> tuple[list[Example], list[tuple[Example, str]]]:
+    """Within a category: near-identical questions (token_sort_ratio, which unlike token_set_ratio doesn't
+    score a short question contained in a longer one as 100), and B examples that turn on the same fact."""
     kept, dropped = [], []
     for e in examples:
         q = for_match(e.question)
-        dup = next((k for k in kept if fuzz.token_set_ratio(q, for_match(k.question)) >= threshold), None)
+        same = [k for k in kept if k.category == e.category]
+        dup = next((k for k in same if fuzz.token_sort_ratio(q, for_match(k.question)) >= threshold), None)
+        if dup is None and e.gold.clarification:
+            mf = for_match(e.gold.clarification.missing_fact)
+            dup = next((k for k in same if k.gold.clarification and
+                        fuzz.token_sort_ratio(mf, for_match(k.gold.clarification.missing_fact)) >= threshold), None)
         if dup:
             dropped.append((e, f"near-duplicate of {dup.id}"))
         else:
@@ -154,7 +188,13 @@ def dedup(examples: list[Example], threshold: int) -> tuple[list[Example], list[
 def run(cfg: Config, llm: LLM, slots: list[dict], index: dict) -> dict:
     res = ClauseResolver(index)
     lock = json.loads(cfg.path("snapshot_lock").read_text())
-    results = {s["slot_id"]: run_slot(cfg, llm, s, index, res) for s in slots}
+    target = cfg["plan"]["per_category"]
+    results = {s["slot_id"]: run_slot(cfg, llm, s, index, res) for s in slots if not s.get("reserve")}
+    if not any(r["status"] == "pending" for r in results.values()):
+        for cat in "ABC":  # activate reserves only for categories that came up short
+            short = target - sum(1 for s in slots if s["category"] == cat and results.get(s["slot_id"], {}).get("status") == "passed")
+            for s in [s for s in slots if s["category"] == cat and s.get("reserve")][:max(short, 0)]:
+                results[s["slot_id"]] = run_slot(cfg, llm, s, index, res)
     status = Counter(r["status"] for r in results.values())
     out_dir = cfg.path("out_dir")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -167,8 +207,8 @@ def run(cfg: Config, llm: LLM, slots: list[dict], index: dict) -> dict:
 
     examples, counters = [], Counter()
     for s in slots:
-        r = results[s["slot_id"]]
-        if r["status"] != "passed":
+        r = results.get(s["slot_id"])
+        if not r or r["status"] != "passed":
             continue
         counters[s["category"]] += 1
         examples.append(to_example(cfg, s, r, index, lock, f"rtq-{s['category']}-{counters[s['category']]:03d}"))
@@ -178,13 +218,17 @@ def run(cfg: Config, llm: LLM, slots: list[dict], index: dict) -> dict:
             f.write(e.model_dump_json(by_alias=True) + "\n")
     with (out_dir / "rejected.jsonl").open("w") as f:
         for s in slots:
-            r = results[s["slot_id"]]
-            if r["status"] == "rejected":
+            r = results.get(s["slot_id"])
+            if r and r["status"] == "rejected":
                 f.write(json.dumps({"slot_id": s["slot_id"], "category": s["category"], "reason": "failed validation",
                                     "trail": r["trail"]}, ensure_ascii=False) + "\n")
         for e, why in dropped:
             f.write(json.dumps({"slot_id": e.provenance.slot_id, "category": e.category, "reason": why,
                                 "question": e.question}, ensure_ascii=False) + "\n")
     by_cat = Counter(e.category for e in kept)
-    return {"status": "done", "counts": dict(status), "kept": len(kept), "by_category": dict(by_cat),
+    short = {c: n for c, n in by_cat.items() if n < 15}
+    seeds_lost = [s["slot_id"] for s in slots if s["origin"] == "assignment_seed" and results.get(s["slot_id"], {}).get("status") != "passed"]
+    if short or seeds_lost:
+        print(f"[generate] WARNING: categories below 15: {short}; assignment seeds not shipped: {seeds_lost}")
+    return {"status": "done", "seeds_not_shipped": seeds_lost, "counts": dict(status), "kept": len(kept), "by_category": dict(by_cat),
             "dropped_dupes": len(dropped), "llm": llm.stats}

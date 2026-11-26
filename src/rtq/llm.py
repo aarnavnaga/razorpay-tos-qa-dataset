@@ -143,6 +143,16 @@ class BatchBackend:
         self.req_dir.mkdir(parents=True, exist_ok=True)
         self.resp_dir.mkdir(parents=True, exist_ok=True)
 
+    def _fulfilment(self) -> dict:
+        """Who fulfilled what: runs/batch/responses/_fulfilment_<worker>.jsonl, written by `rtq batch-record`."""
+        info = {}
+        for p in sorted(self.resp_dir.glob("_fulfilment_*.jsonl")):
+            for line in p.read_text().splitlines():
+                if line.strip():
+                    r = json.loads(line)
+                    info[r["key"]] = r
+        return info
+
     def complete(self, req: LLMRequest) -> tuple[str, dict]:
         key = req.key()
         rp = self.resp_dir / f"{key}.json"
@@ -152,6 +162,13 @@ class BatchBackend:
                 raise ValueError(f"response file {rp} has mismatched key")
             return r["content"], {"backend": self.name, "fulfilled_by": r.get("fulfilled_by", r.get("model")),
                                   "worker": r.get("worker"), "fulfilled_at": r.get("fulfilled_at")}
+        tp = self.resp_dir / f"{key}.txt"  # raw assistant text, as written by a worker
+        if tp.exists():
+            meta = self._fulfilment().get(key)
+            if meta is None:
+                raise Pending(key)  # written but not yet recorded: don't cache an unattributed response
+            return tp.read_text(), {"backend": self.name, "fulfilled_by": meta["fulfilled_by"],
+                                    "worker": meta["worker"], "fulfilled_at": meta["fulfilled_at"]}
         qp = self.req_dir / f"{key}.json"
         if not qp.exists():
             qp.write_text(json.dumps(req.to_json(), ensure_ascii=False, indent=1))

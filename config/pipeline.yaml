@@ -15,7 +15,8 @@ paths:
   out_dir: out
 
 plan:
-  per_category: 20            # planned slots per category (assignment minimum is 15)
+  per_category: 20            # target examples per category (assignment minimum is 15)
+  reserves_per_category: 2    # extra slots that run only if primary slots are rejected
   max_anchor_uses: 1          # an anchor clause is used at most once per category
   max_per_section: 3          # per category, to spread coverage across the document
   include_assignment_seeds: true
@@ -26,6 +27,7 @@ generation:
   max_tokens: 3000
   repair_attempts: 1          # one regeneration with validator feedback, then drop
   context_max_chars: 14000
+  related_clause_cap: 5       # a "nearby" clause appears in at most this many slot contexts
 
 validation:
   min_quote_words: 3

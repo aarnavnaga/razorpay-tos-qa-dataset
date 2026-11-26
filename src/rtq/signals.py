@@ -41,7 +41,12 @@ PATTERNS = {
         re.I,
     ),
     "obligation": re.compile(r"\bshall\b|\bmust\b|\bis required to\b", re.I),
-    "hold": re.compile(r"suspend|withh[eo]ld|\bhold\b|retain|stop settlement|set[ -]off|freez", re.I),
+    # a power to hold money: the verb must govern settlements/funds/payments (not "retain records")
+    "hold": re.compile(
+        r"\b(?:suspend|withh[eo]ld|hold|retain|stop|freez)\w*\s+(?:[\w/()-]+\s+){0,5}?"
+        r"(?:settlements?|funds?|monies|money|reserve|payments?|amounts?|transaction amounts?)\b|set[ -]off",
+        re.I,
+    ),
 }
 
 TOPICS = {
@@ -121,6 +126,16 @@ class TfIdf:
     def _norm(v: dict) -> dict:
         z = math.sqrt(sum(x * x for x in v.values())) or 1.0
         return {t: x / z for t, x in v.items()}
+
+    def query(self, text: str, k: int = 5, exclude: set[str] | None = None) -> list[str]:
+        """Search the whole document with free text (used by the judge to find clauses the author missed)."""
+        tf = Counter(_tokens(text))
+        q = self._norm({t: f * self.idf[t] for t, f in tf.items() if t in self.idf})
+        exclude = exclude or set()
+        sims = [(k_, sum(w * v.get(t, 0.0) for t, w in q.items())) for k_, v in self.vec.items() if k_ not in exclude]
+        sims = [x for x in sims if x[1] > 0]
+        sims.sort(key=lambda x: (-x[1], x[0]))
+        return [k_ for k_, _ in sims[:k]]
 
     def score(self, a: str, b: str) -> float:
         va, vb = self.vec[a], self.vec[b]
