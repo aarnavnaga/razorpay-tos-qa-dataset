@@ -11,7 +11,7 @@ questions about **Razorpay's Payments: Terms and Conditions** (effective 1 Janua
 
 **Deliverables:** [`out/dataset.jsonl`](out/dataset.jsonl) (60 examples), [`out/eval_summary.md`](out/eval_summary.md)
 (LLM-as-judge evaluation), [`analysis/worst3.md`](analysis/worst3.md) (the three worst examples), this pipeline
-(`src/rtq`), video link: _see submission_.
+(`src/rtq`), video link: [`SUBMISSION.md`](SUBMISSION.md).
 
 ## Verdict
 
