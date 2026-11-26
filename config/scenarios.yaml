@@ -1,0 +1,125 @@
+# Scenario seeds: hand-specified situations that the signal-based planner would not find on
+# its own, mostly B and C cases whose answer depends on clauses in different Parts. Each was
+# checked against the clause text during design review. The generator still writes the user's
+# question and the answer; a seed only fixes the anchors, the extra context, and the decisive
+# fact (B) or the reason the Terms can't settle it (C). Seeds and planned slots go through the
+# same validators and judge.
+
+- slot_id: SCN-B1
+  category: B
+  topic: reserves_holds
+  anchor_clause_ids: ["B.I.9.2.2", "B.I.2.4"]
+  extra_context_ids: ["B.I.9.2.4", "B.I.9.2.5", "B.I.4.1", "A.16.1"]
+  hint: >-
+    Part of every settlement is being withheld and the team asks when it comes back. Decisive fact:
+    what Razorpay's notice said the withholding is for: a Reserve under a Reserve Schedule
+    (rolling reserve: released after the Hold Period, Part B, Part I, Clause 9.2.2), or a
+    termination notice (withheld for the 120-day Withholding Term, Clause 2.4). If it is a
+    fraud or risk review instead, say that falls under 4.1 / Part A 16.1, which give no duration.
+
+- slot_id: SCN-B2
+  category: B
+  topic: data_privacy_security
+  anchor_clause_ids: ["B.III.4", "B.IV.4"]
+  extra_context_ids: ["A.12.4", "B.I.6.8", "B.IV.8"]
+  hint: >-
+    The team wants to save customers' cards for one-click payments and subscriptions. Decisive fact:
+    whether they use Razorpay's standard checkout or a custom checkout / server-to-server integration.
+    Standard checkout is excepted from the tokenisation duties in Part III, Clause 4; custom and S2S
+    integrations carry the consent and tokenisation duties in Part IV, Clause 4. Either way they must
+    not store card data (Part A, Clause 12.4).
+
+- slot_id: SCN-B3
+  category: B
+  topic: settlements
+  anchor_clause_ids: ["A.16.2", "B.I.1.2"]
+  extra_context_ids: ["B.I.1.3"]
+  hint: >-
+    Sales promised the team T+2 settlement in a signed agreement, but the standard terms show a 5-day
+    domestic timeline. Decisive fact: whether they have a separately executed offline agreement that
+    expressly addresses settlement timelines. If yes, it prevails for that provision (Part A, Clause 16.2);
+    if not, the Part B, Part I, Clause 1.2 timelines apply.
+
+- slot_id: SCN-B4
+  category: B
+  topic: refunds
+  anchor_clause_ids: ["B.I.1.7", "B.I.3.5"]
+  extra_context_ids: ["B.I.3.1", "B.I.3.2", "B.I.3.3"]
+  hint: >-
+    A customer was debited but the order shows failed; who refunds and when? Decisive fact: the
+    payment's state on the dashboard: failed (money debited but the transaction not completed,
+    refunded by the party at fault per the RBI turnaround-time circular, Part B, Part I, Clause 1.7),
+    authorised late but never captured (Razorpay may auto-refund within five days, Clause 3.5), or
+    captured (the merchant must initiate the refund, Clauses 3.1 to 3.3).
+
+- slot_id: SCN-C1
+  category: C
+  topic: fraud_risk
+  anchor_clause_ids: ["B.I.4.5"]
+  extra_context_ids: ["B.I.4.4", "B.I.4.1"]
+  hint: >-
+    external_reference. The team asks how much UPI fraud they can absorb before they become liable.
+    The Terms defer the threshold to NPCI circular NPCI/2022-23/RMD/001 and make the NPCI or the
+    acquiring bank's decision final; the number itself is not in the Terms.
+
+- slot_id: SCN-C2
+  category: C
+  topic: prohibited_business
+  anchor_clause_ids: ["A.17(xxxvii)"]
+  extra_context_ids: ["A.2.14(b)", "A.16.1(h)"]
+  hint: >-
+    drafting_defect. The team sells downloadable software and asks if that is allowed. Part A,
+    Clause 17(xxxvii) is grammatically broken: it starts "If You deal in intangible goods/services
+    (eg. software download ...)" and never completes the condition, so it is unclear whether intangible
+    goods are prohibited outright or only when a partner or acquiring bank objects. What is known: use
+    must match the categories registered at onboarding (Part A, Clause 2.14(b)).
+
+- slot_id: SCN-C3
+  category: C
+  topic: prohibited_business
+  anchor_clause_ids: ["A.14.10"]
+  extra_context_ids: ["A.17(xiv)"]
+  hint: >-
+    undefined_term. The team runs a skill-based quiz with a paid entry fee and non-cash prizes. Part A,
+    Clause 14.10 borrows "real money online gaming" from the Promotion and Regulation of Online Gaming
+    Act, 2025, whose definition is not reproduced in the Terms, and Clause 17(xiv) adds an undefined
+    "related content". Whether this format is covered can't be settled from the Terms.
+
+- slot_id: SCN-C4
+  category: C
+  topic: marketplace_platform
+  anchor_clause_ids: ["B.IB.1.14"]
+  extra_context_ids: ["B.IB.1.1", "B.IB.1.18", "A.2.22", "A.14.2(d)"]
+  hint: >-
+    scope_gap. An Indian marketplace wants to collect for its sellers. The sub-merchant duties
+    (Part B, Part IB, Clauses 1.14 to 1.18) sit inside Part IB, which applies only to merchants based
+    outside India (Clause 1.1). For Indian marketplaces the Terms say only that payments must relate to
+    onboarded sellers with a contract (Part A, Clause 2.22) and set conditions for third-party settlement
+    (Clause 14.2(d)); which sub-merchant duties apply domestically is not stated.
+
+- slot_id: SCN-C5
+  category: C
+  topic: data_privacy_security
+  anchor_clause_ids: ["A.2.33"]
+  extra_context_ids: ["A.2.15", "B.I.6.11(b)"]
+  hint: >-
+    silent. Razorpay may record customers' checkout interactions (clicks, scrolls, form-field
+    interactions) under Part A, Clause 2.33. The merchant must hold customer consent for sharing
+    information (Clause 2.15; Part B, Part I, Clause 6.11(b)), but the Terms don't say who must notify
+    customers about session recording or whether the merchant's privacy notice must mention it.
+
+# The third example question from the client's brief (the CTO's own wording).
+- slot_id: SEED-CTO3
+  category: B
+  topic: marketplace_platform
+  origin: assignment_seed
+  anchor_clause_ids: ["A.2.14(c)", "A.2.22"]
+  extra_context_ids: ["A.14.2(d)", "B.IB.1.1", "B.IB.1.14"]
+  fixed_question: "We want to let users collect payments via our platform — is that allowed under our Razorpay agreement?"
+  hint: >-
+    Decisive fact: who the seller of record is. If the platform's users are sellers the platform has onboarded
+    and contracted with (a marketplace), Part A, Clause 2.22 applies, and third-party settlement is subject to
+    Clause 14.2(d). If users would use Razorpay to collect for their own unrelated businesses, that is letting
+    third parties use the Services, which Clause 2.14(c) prohibits. If the platform is based outside India,
+    Part B, Part IB, Clauses 1.14 to 1.18 apply.
+  note: "Third question from the assignment brief (the CTO's own wording); not one of the six labelled seeds."

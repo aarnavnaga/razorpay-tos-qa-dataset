@@ -4,10 +4,10 @@
 // <li> as data-m / data-style, strips scripts, styles and Framer class names, and
 // returns the cleaned Terms section plus its SHA-256.
 //
-// This is the same logic that produced the shipped snapshot (captured 2026-11-26 UTC
-// through a desktop Chromium browser pane). The only change: the section is located by
-// its heading text instead of a Framer class name, because Framer class names change
-// on redeploys.
+// The shipped snapshot was produced by running exactly this file (byte-identical; its
+// sha256 is recorded in data/snapshot/capture_meta.json) in a desktop Chromium browser.
+// The section is located by its heading text, not a Framer class name, because Framer
+// class names change on redeploys.
 async () => {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let node, hit = null;
@@ -23,7 +23,7 @@ async () => {
     if (style.includes('lower-alpha') || style.includes('lower-latin')) return String.fromCharCode(96 + n);
     if (style.includes('upper-alpha') || style.includes('upper-latin')) return String.fromCharCode(64 + n);
     if (style.includes('lower-roman') || style.includes('upper-roman')) {
-      const r = [[10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
+      const r = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
       let s = '', m = n;
       for (const [v, c] of r) { while (m >= v) { s += c; m -= v; } }
       return style.includes('upper') ? s.toUpperCase() : s;

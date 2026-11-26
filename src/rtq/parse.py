@@ -104,9 +104,14 @@ PART_H4 = re.compile(r"^part\s+([ivx]+[ab]?)\b\s*[:\-–]?\s*(.*)$", re.I)
 LIT_NUM = re.compile(r"^(\d+(?:\.\d+)+)\.?\s*(\S.*)$", re.S)
 LIT_SECTION = re.compile(r"^(\d+)\.\s+([A-Z][^.]{0,70})$")
 LIT_LETTER = re.compile(r"^([a-z])[\.\)]\s*(\S.*)$", re.S)
+PAREN_ITEM = re.compile(r"^\(([a-z]{1,2}|[ivxl]+)\)\s*(\S.*)$", re.S)
+ROMANS = {"i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"}
+DOUBLE_BR = re.compile(r"<br\s*/?>\s*<br\s*/?>", re.I)
+XREF_SUFFIXED = re.compile(r"\b[Cc]lauses?\s+(\d+(?:\.\d+)*[A-Z])\b")
 XREF = re.compile(
     r"\b[Cc]lauses?\s+"
-    r"(?P<nums>\d+(?:\.\d+)*(?:\s*\([a-z0-9]+\))*(?:\s*(?:,|and|&|or)\s*\d+(?:\.\d+)*(?:\s*\([a-z0-9]+\))*)*)"
+    r"(?P<nums>\d+(?:\.\d+)*(?:\s*\([a-z0-9]+\))*(?![A-Za-z0-9]|\.\d)"
+    r"(?:\s*(?:,|and|&|or)\s*\d+(?:\.\d+)*(?:\s*\([a-z0-9]+\))*(?![A-Za-z0-9]|\.\d))*)"
     r"(?:\s*\(and all sub-clauses thereof\))?"
     r"(?P<of>\s+(?:of|under|as provided under)\s+(?:the\s+|this\s+)?Part\s+[AB](?:\s*,?\s*Part\s+[IVX]+[AB]?)?(?::\s*General Terms and Conditions)?)?"
 )
@@ -126,8 +131,8 @@ class Parser:
         self.part_title = None
         self._reset_section(None, None)
         self.intro_counter: dict[str, int] = {}
-        self.in_appendix = False
         self.appendix_n = 0
+        self.table = None  # {"headers": [...], "cells": [...], "target": clause id}
 
     # ----- state helpers -------------------------------------------------
     def _reset_section(self, section, title):
@@ -139,6 +144,7 @@ class Parser:
         self.top_letters: list[str] = []  # lettered items directly under the section
         self.nested_parent = None         # set when a lettered run restarts at "a"
         self.roman_parent = "__unset__"
+        self.paren = {"roman": None, "letter": None, "letter_parent": None}
 
     def _label(self, number, shown):
         lab = f"{_part_label(self.part)}, Clause {number}"
@@ -208,21 +214,66 @@ class Parser:
                 return self.li_clause[id(p)]
         return None
 
+    @staticmethod
+    def _segments(el: Tag) -> list[str]:
+        """A <p> can hold several numbered clauses separated by <br><br> (e.g. Part VIII 2.1.2/2.1.3)."""
+        inner = el.decode_contents()
+        if not DOUBLE_BR.search(inner):
+            return [block_text(el)]
+        out = []
+        for frag in DOUBLE_BR.split(inner):
+            t = block_text(BeautifulSoup(f"<p>{frag}</p>", "lxml").p)
+            if t:
+                out.append(t)
+        return out
+
+    def _is_plain(self, t: str) -> bool:
+        return not (LIT_NUM.match(t) or LIT_SECTION.match(t) or LIT_LETTER.match(t) or PAREN_ITEM.match(t)
+                    or t.lower().startswith("appendix"))
+
+    def _flush_table(self):
+        tb, self.table = self.table, None
+        if not tb or not tb["cells"]:
+            return
+        h, cells = tb["headers"], tb["cells"]
+        n = max(len(h), 1)
+        rows = [cells[i:i + n] for i in range(0, len(cells), n)]
+        if n == 2:
+            body = " ".join(f"{r[0]}: {r[1] if len(r) > 1 else ''}".rstrip() + ("" if r[-1].endswith(".") else ".") for r in rows)
+        else:
+            body = " | ".join(h) + ": " + "; ".join(" | ".join(r) for r in rows) + "."
+        target = tb["target"]
+        if target:
+            self._append(target, body)
+        else:
+            self._intro(body)
+
     def run(self):
         for el, anc in self._blocks():
+            if el.name != "p" and el.name != "h5":
+                self._flush_table()
             if el.name == "h3":
                 self._on_h3(block_text(el))
             elif el.name == "h4":
                 self._on_h4(block_text(el))
             elif el.name == "h5":
-                if self.cur:
-                    self._append(self.cur, block_text(el))
-            elif el.name == "p":
                 t = block_text(el)
-                if t:
+                if self.table is None or self.table["cells"]:
+                    self._flush_table()
+                    self.table = {"headers": [t], "cells": [], "target": self.cur}
+                else:
+                    self.table["headers"].append(t)
+            elif el.name == "p":
+                for t in self._segments(el):
+                    if self.table is not None:
+                        if self._is_plain(t):
+                            self.table["cells"].append(t)
+                            continue
+                        self._flush_table()
                     self._on_p(t)
             elif el.name == "li":
                 self._on_li(el, anc)
+        self._flush_table()
         self._finalise()
         return self
 
@@ -236,7 +287,6 @@ class Parser:
             self._reset_section(None, None)
 
     def _on_h4(self, t):
-        self.in_appendix = False
         m = PART_H4.match(t)
         if m:
             self.part = "B." + m.group(1).upper()
@@ -260,15 +310,31 @@ class Parser:
         if m:
             lit = m.group(1)
             parts = lit.split(".")
-            parent = None
+            parent, label = None, self._label(lit, lit)
             if len(parts) >= 3:
                 cand = f"{self.part}.{'.'.join(parts[:-1])}"
-                parent = cand if cand in self.clauses else None
+                chain, x = [], self.lit_parent
+                while x:
+                    chain.append(x)
+                    x = self.clauses[x].parent
+                if cand in chain:
+                    parent = cand
+                elif cand in self.clauses and self.lit_parent:
+                    # Printed out of sequence (Part A prints "14.1.1" after 14.10): keep the printed
+                    # number, but don't nest it under 14.1, whose subject is unrelated.
+                    prev = self.clauses[self.lit_parent].number
+                    label = f"{label} (printed after {prev})"
+                    self.warnings.append(f"out-of-sequence number {self.part}.{lit} printed after {prev}; kept as a sibling")
             body = m.group(2).strip()
-            cid = self._new(f"{self.part}.{lit}", self._label(lit, lit), "clause", body, parent=parent, number=lit)
+            cid = self._new(f"{self.part}.{lit}", label, "clause", body, parent=parent, number=lit)
             self.cur = self.lit_parent = cid
             self.nested_parent = None
             self.roman_parent = "__unset__"
+            self.paren = {"roman": None, "letter": None, "letter_parent": None}
+            return
+        m = PAREN_ITEM.match(t)
+        if m and self.lit_parent and self.part != "N":
+            self._on_paren(m.group(1), m.group(2).strip())
             return
         m = LIT_SECTION.match(t)
         if m and self.part != "N":
@@ -280,23 +346,41 @@ class Parser:
             return
         if t.lower().startswith("appendix"):
             self.appendix_n += 1
+            self.section = self.section_title = None  # appendices belong to the Part, not to the last section
+            self.lit_parent = None
             self.cur = self._new(f"{self.part}.appendix.{self.appendix_n}", f"{_part_label(self.part)}, {t}", "intro", t)
-            self.in_appendix = True
-            return
-        if self.in_appendix:
-            self._append(self.cur, t)
             return
         if t.isupper() and len(t) < 160 and not t.endswith(".") and self.part not in ("N",):
             self.group = t
             self.cur = None
             self.lit_parent = None
             return
-        if self.in_appendix:
-            self._append(self.cur, t)
-        elif self.part == "N" or self.cur is None or self.clauses[self.cur].kind == "intro":
+        if self.part == "N" or self.cur is None or self.clauses[self.cur].kind == "intro":
             self._intro(t)
         else:
             self._append(self.cur, t)
+
+    def _on_paren(self, m, text):
+        """Paragraph-level "(i)" / "(a)" items inside a literally numbered clause (Part B, Part I, 9.2.x)."""
+        L, st = self.lit_parent, self.paren
+        last_letter = st["letter"]
+        roman = (m in ROMANS and len(m) > 1) or (m == "i" and not (last_letter and last_letter.endswith("(h)"))) \
+            or (m in ("v", "x") and st["roman"] is not None)
+        if roman:
+            cid = self._child(L, m, text)
+            st.update(roman=cid, letter=None, letter_parent=None)
+        else:
+            if m == "a":
+                if last_letter and self.clauses[last_letter].own_text.rstrip().endswith(":"):
+                    parent = last_letter
+                else:
+                    parent = st["roman"] or L
+                st["letter_parent"] = parent
+            else:
+                parent = st["letter_parent"] or st["roman"] or L
+            cid = self._child(parent, m, text)
+            st["letter"] = cid
+        self.cur = cid
 
     def _on_letter(self, letter, text, li_parent):
         idx = ord(letter) - 96
@@ -436,6 +520,8 @@ def resolve_xrefs(c: Clause, clauses: dict[str, Clause]) -> list[dict]:
                     resolved.append(alias_hit)
                     break
         out.append({"raw": m.group(0).strip(), "resolved": resolved})
+    for m in XREF_SUFFIXED.finditer(c.own_text):
+        out.append({"raw": m.group(0), "resolved": [], "note": "letter-suffixed reference; no such clause in this document"})
     return out
 
 

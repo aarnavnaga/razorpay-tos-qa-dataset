@@ -45,37 +45,60 @@ def file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def write_lock(lock_path: Path, capture_meta: dict, html_path: Path, content_sha: str, n_clauses: int):
+def page_text_sha256(html_path: Path) -> str:
+    """Hash of the Terms' visible wording only: independent of markup and of our parser."""
+    from bs4 import BeautifulSoup, Comment
+
+    from .textnorm import clean
+
+    soup = BeautifulSoup(html_path.read_text(encoding="utf-8"), "lxml")
+    for c in soup.find_all(string=lambda t: isinstance(t, Comment)):
+        c.extract()
+    return hashlib.sha256(clean(soup.get_text(" ")).encode()).hexdigest()
+
+
+def write_lock(lock_path: Path, capture_meta: dict, html_path: Path, parse_sha: str, n_clauses: int):
     lock = {
         "url": capture_meta.get("url", TERMS_URL),
         "banner_effective": capture_meta.get("banner_effective"),
-        "captured_at_utc": capture_meta.get("fetched_at_utc") or capture_meta.get("annotated_fetched_at_utc"),
-        "capture_method": capture_meta.get("capture_method", "desktop-chromium-browser-pane + src/rtq/annotate.js"),
+        "captured_at_utc": capture_meta.get("fetched_at_utc"),
+        "capture_method": capture_meta.get("capture_method"),
+        "annotate_js_sha256": capture_meta.get("annotate_js_sha256"),
         "annotated_html_sha256": file_sha256(html_path),
-        "content_sha256": content_sha,
+        "page_text_sha256": page_text_sha256(html_path),
+        "parse_sha256": parse_sha,
         "n_clauses": n_clauses,
+        "_explain": {
+            "page_text_sha256": "the Terms' wording. Changes only if Razorpay edits the text.",
+            "parse_sha256": "hash of (clause id, clause text) from our parser. Changes if the wording OR the parser changes.",
+            "annotated_html_sha256": "exact markup. Can differ across browsers or Framer redeploys without wording changes.",
+        },
     }
     lock_path.write_text(json.dumps(lock, indent=2) + "\n")
     return lock
 
 
-def verify(lock_path: Path, html_path: Path, content_sha: str, clauses: list[dict], prev_index: Path | None = None):
-    """Return (ok, message). Markup drift is a warning; wording drift is a failure."""
+def verify(lock_path: Path, html_path: Path, parse_sha: str, clauses: list[dict], catalog_path: Path | None = None) -> dict:
+    """Classify the current snapshot against the lock: ok | markup_only | parser_changed | wording_changed."""
     lock = json.loads(lock_path.read_text())
-    msgs = []
+    out = {"status": "ok", "messages": [], "changed": [], "added": [], "removed": []}
     if file_sha256(html_path) != lock["annotated_html_sha256"]:
-        msgs.append("markup hash differs from lock (browser or deploy difference)")
-    if content_sha != lock["content_sha256"]:
-        msgs.append(f"CONTENT CHANGED: content_sha256 {content_sha[:12]} != locked {lock['content_sha256'][:12]}")
-        if prev_index and prev_index.exists():
-            old = {}
-            for line in prev_index.read_text().splitlines():
-                r = json.loads(line)
-                old[r["id"]] = r["own_text"]
-            new = {c["id"]: c["own_text"] for c in clauses}
-            changed = sorted(k for k in new if k in old and new[k] != old[k])
-            added = sorted(set(new) - set(old))
-            removed = sorted(set(old) - set(new))
-            msgs.append(f"changed={changed[:20]} added={added[:20]} removed={removed[:20]}")
-        return False, "; ".join(msgs)
-    return True, "; ".join(msgs) or "snapshot matches lock"
+        out["status"] = "markup_only"
+        out["messages"].append("markup differs from the lock (browser/deploy difference)")
+    wording_same = page_text_sha256(html_path) == lock["page_text_sha256"]
+    if not wording_same:
+        out["status"] = "wording_changed"
+        out["messages"].append("Razorpay's wording differs from the locked snapshot")
+    elif parse_sha != lock["parse_sha256"]:
+        out["status"] = "parser_changed"
+        out["messages"].append("wording is identical but the parser output changed (code change): review tests, then --update-lock")
+    if out["status"] in ("wording_changed", "parser_changed") and catalog_path and catalog_path.exists():
+        old = {}
+        for line in catalog_path.read_text().splitlines():
+            r = json.loads(line)
+            old[r["id"]] = r.get("text_sha256")
+        new = {c["id"]: hashlib.sha256(c["own_text"].encode()).hexdigest() for c in clauses}
+        out["changed"] = sorted(k for k in new if k in old and new[k] != old[k])
+        out["added"] = sorted(set(new) - set(old))
+        out["removed"] = sorted(set(old) - set(new))
+    return out

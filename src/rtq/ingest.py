@@ -1,6 +1,7 @@
 """Stage 1: snapshot -> clause index (+ signals) -> lock check."""
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -10,7 +11,7 @@ from .signals import TfIdf, category_scores, signals, topics
 from .snapshot import verify, write_lock
 
 
-def build_index(cfg: Config, update_lock: bool = False) -> list[dict]:
+def build_index(cfg: Config, update_lock: bool = False, allow_drift: bool = False) -> list[dict]:
     html = cfg.path("snapshot_html")
     if not html.exists():
         raise SystemExit(
@@ -29,18 +30,68 @@ def build_index(cfg: Config, update_lock: bool = False) -> list[dict]:
         write_lock(lock_path, meta, html, content_sha, len(recs))
         print(f"[ingest] wrote lock {lock_path.relative_to(cfg.root)} content_sha256={content_sha[:16]}")
     else:
-        ok, msg = verify(lock_path, html, content_sha, recs, cfg.path("clause_index"))
-        print(f"[ingest] {msg}")
-        if not ok:
-            raise SystemExit("Terms wording differs from the locked snapshot. Re-run with --update-lock to accept.")
+        v = verify(lock_path, html, content_sha, recs, cfg.path("clause_catalog"))
+        print(f"[ingest] snapshot check: {v['status']} {'; '.join(v['messages'])}")
+        if v["status"] in ("wording_changed", "parser_changed"):
+            report = cfg.path("out_dir") / "drift_report.json"
+            report.parent.mkdir(parents=True, exist_ok=True)
+            report.write_text(json.dumps(v, indent=2))
+            print(f"[ingest] {len(v['changed'])} changed, {len(v['added'])} added, {len(v['removed'])} removed clauses "
+                  f"-> {report.relative_to(cfg.root)}")
+            if v["status"] == "wording_changed" and not allow_drift:
+                raise SystemExit("Razorpay's wording changed since the locked snapshot. Re-run with --allow-drift to continue: "
+                                 "affected examples will fail quote verification and are listed by `python -m rtq check-drift`.")
+            if v["status"] == "parser_changed" and not allow_drift:
+                raise SystemExit("Parser output changed. Run the tests, then `python -m rtq ingest --update-lock`.")
 
-    tfidf = TfIdf({r["id"]: r["text"] for r in recs if r["kind"] != "section"})
+    tfidf = TfIdf({r["id"]: r["text"] for r in recs if r["kind"] not in ("section", "intro") or r["part"] != "N"})
+    by_id = {r["id"]: r for r in recs}
+
+    def family(cid):
+        fam, p = {cid}, by_id[cid]["parent"]
+        while p:
+            fam.add(p)
+            p = by_id[p]["parent"]
+        stack = list(by_id[cid]["children"])
+        while stack:
+            k = stack.pop()
+            fam.add(k)
+            stack.extend(by_id[k]["children"])
+        return fam
+
     for r in recs:
-        s = signals(r["own_text"] if r["kind"] != "section" else "")
+        # List items inherit their parent's lead-in ("16.1 Razorpay may suspend ... in the event:")
+        # and their section heading ("PROHIBITED PRODUCTS AND SERVICES"); without it, "(xiv) Gaming/gambling"
+        # carries no prohibition signal at all.
+        ctx = r["own_text"] if r["kind"] != "section" else ""
+        if r["kind"] == "item":
+            par = by_id.get(r["parent"]) if r["parent"] else None
+            ctx = f"{r['section_title'] or ''}. {par['own_text'] if par and par['kind'] != 'section' else ''} {ctx}"
+        s = signals(ctx)
         r["signals"] = s
         r["topics"] = topics(r["text"], r["section_title"])
         r["category_prior"] = category_scores(s)
-        r["related"] = [k for k, _ in tfidf.similar(r["id"], k=6)] if r["id"] in tfidf.vec else []
+        # Related = similar clauses from OTHER sections (the planner already adds the anchor's own section).
+        same_section = {k for k, v in by_id.items() if (v["part"], v["section"]) == (r["part"], r["section"])}
+        exclude = family(r["id"]) | same_section | {k for k, v in by_id.items() if v["kind"] in ("section", "definition") or v["part"] == "N"}
+        r["related"] = [k for k, _ in tfidf.similar(r["id"], k=6, exclude=exclude)] if r["id"] in tfidf.vec else []
+        r["_exclude"] = exclude
+    # "Near misses" for C: similar clauses elsewhere that DO state a number/duration. A claim that the
+    # Terms are silent must survive contact with these (e.g. suspension vs the 120-day termination withholding).
+    for r in recs:
+        exclude = r.pop("_exclude", set())
+        if r["id"] not in tfidf.vec:
+            r["related_quantified"] = []
+            continue
+        quantified = [k for k, v in by_id.items() if k in tfidf.vec and k not in exclude and v["signals"]["number"] > 0]
+        if r["signals"]["hold"]:  # a hold/suspend/withhold power: rank other holds that DO carry a duration first
+            pool = [k for k in quantified if by_id[k]["signals"]["hold"]]
+            rest = [k for k in quantified if not by_id[k]["signals"]["hold"]]
+        else:
+            pool, rest = quantified, []
+        ranked = sorted(pool, key=lambda k: (-tfidf.score(r["id"], k), k))
+        ranked += sorted(rest, key=lambda k: (-tfidf.score(r["id"], k), k))
+        r["related_quantified"] = [k for k in ranked if tfidf.score(r["id"], k) > 0.02][:4]
     write_index(recs, cfg.path("clause_index"))
 
     catalog = cfg.path("clause_catalog")
@@ -51,6 +102,7 @@ def build_index(cfg: Config, update_lock: bool = False) -> list[dict]:
                 "section": r["section"], "section_title": r["section_title"], "parent": r["parent"],
                 "aliases": r["aliases"], "topics": r["topics"], "category_prior": r["category_prior"],
                 "signals": r["signals"], "xrefs": [x["resolved"] for x in r["xrefs"]],
+                "text_sha256": hashlib.sha256(r["own_text"].encode()).hexdigest(),
             }, ensure_ascii=False) + "\n")
     print(f"[ingest] {len(recs)} clauses -> {cfg.path('clause_index').relative_to(cfg.root)}")
     return recs

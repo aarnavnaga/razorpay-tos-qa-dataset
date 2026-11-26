@@ -14,24 +14,32 @@ import math
 import re
 from collections import Counter
 
+_UNIT = r"(?:calendar |working |business |escrow bank working )?(?:days?|hours?|months?|years?)\b"
 PATTERNS = {
+    # digits before a unit ("7 days", "3 (three) days"), or a parenthesised figure after words
+    # ("one hundred and twenty (120) days", "twenty-four (24) hours"), money, percentages.
     "number": re.compile(
-        r"\b\d+\s*(?:\([a-z\- ]+\)\s*)?(?:calendar |working |business |escrow bank working )?(?:days?|hours?|months?|years?)\b"
-        r"|\b(?:one|two|three|five|seven|ten|fifteen|twenty-five|thirty|ninety)\s*\(\d+\)"
-        r"|(?:INR|₹|Rs\.?)\s?[\d,]+|\b\d+(?:\.\d+)?\s?%|\bper cent\b|\bper annum\b",
+        rf"\b\d+\s*(?:\([a-z\- ]+\)\s*)?{_UNIT}|\(\d+\)\s*(?:[A-Za-z]+\s+){{0,3}}?{_UNIT}"
+        r"|\b\d+(?:\.\d+)?\s?%|\bper cent\b|\bper annum\b|\bD\+\d+",
         re.I,
     ),
+    "money": re.compile(r"(?:\bINR|\u20b9|\bRs\.?)\s?\d[\d,]*|\blakhs?\b|\bLakhs?\b"),  # case-sensitive on purpose
     "conditional": re.compile(r"\b(?:if|where|unless|subject to|provided that|in the event|in case|only if|until|wherever)\b", re.I),
     "discretion": re.compile(
         r"sole discretion|absolute (?:right|discretion)|at its discretion|deems? fit|reasonabl[ey]|"
-        r"is of the opinion|in its opinion|reserves the right|from time to time|at any time|sole satisfaction|as it may determine",
+        r"is of the opinion|in its opinion|sole opinion|reserves the right|at any time|sole satisfaction|as it may determine|"
+        r"(?<!amended )from time to time",
         re.I,
     ),
     "external": re.compile(
         r"\bRBI\b|\bNPCI\b|circular|notification|Master Direction|\bAct\b|[Gg]uidelines|FEMA|Income Tax|"
         r"Card (?:Network|Association|Payment Network) Rules|Applicable Laws?|regulator",
     ),
-    "prohibition": re.compile(r"shall not|must not|prohibited|not permitted|not be permitted|not allowed|no settlement shall", re.I),
+    "prohibition": re.compile(
+        r"shall not|must not|prohibited|not permitted|not be permitted|not allowed|no settlement shall|"
+        r"under any circumstance|in no event|irrespective of|shall always|solely rests",
+        re.I,
+    ),
     "obligation": re.compile(r"\bshall\b|\bmust\b|\bis required to\b", re.I),
     "hold": re.compile(r"suspend|withh[eo]ld|\bhold\b|retain|stop settlement|set[ -]off|freez", re.I),
 }
@@ -62,6 +70,7 @@ _TOPIC_RE = {k: re.compile(v, re.I) for k, v in TOPICS.items()}
 
 def signals(text: str) -> dict:
     s = {k: len(p.findall(text)) for k, p in PATTERNS.items()}
+    s["number"] += s.pop("money")
     s["silent_duration_hold"] = int(s["hold"] > 0 and s["number"] == 0)
     s["words"] = len(text.split())
     return s
@@ -112,6 +121,10 @@ class TfIdf:
     def _norm(v: dict) -> dict:
         z = math.sqrt(sum(x * x for x in v.values())) or 1.0
         return {t: x / z for t, x in v.items()}
+
+    def score(self, a: str, b: str) -> float:
+        va, vb = self.vec[a], self.vec[b]
+        return sum(w * vb.get(t, 0.0) for t, w in va.items())
 
     def similar(self, key: str, k: int = 5, exclude: set[str] | None = None) -> list[tuple[str, float]]:
         q = self.vec[key]

@@ -1,9 +1,16 @@
 {
   "url": "https://razorpay.com/terms/",
   "banner_effective": "Effective January 01, 2026",
-  "captured_at_utc": "2026-11-26T00:52:40.615Z",
-  "capture_method": "desktop-chromium-browser-pane + src/rtq/annotate.js",
-  "annotated_html_sha256": "915f210314c7c4c3bfe4a89c059d6f9586154639cef288196f9b6b0401ead2d3",
-  "content_sha256": "2019f926cc119b7ee6385bf2a1745b23dd8fbbd31594559a5ee257098bd5c28b",
-  "n_clauses": 541
+  "captured_at_utc": "2026-11-26T01:12:24.585Z",
+  "capture_method": "desktop Chromium (Claude desktop browser pane) running src/rtq/annotate.js",
+  "annotate_js_sha256": "82c0d8fea697b55f21d48fc6cd818d542bd7de7860b13e03040fb711937f9dec",
+  "annotated_html_sha256": "807ea402f7bad071154147f1858a34d1526ee2eab1f5456a7a05998b1fdff911",
+  "page_text_sha256": "b929af573d048b10a08e28dc1f052a0f2b0bff0a81cae0b798af0d94e3d92a14",
+  "parse_sha256": "a9686ca214885f5d5a1d31469e625881bc0f8ed575dda5a145e400bc622883d1",
+  "n_clauses": 560,
+  "_explain": {
+    "page_text_sha256": "the Terms' wording. Changes only if Razorpay edits the text.",
+    "parse_sha256": "hash of (clause id, clause text) from our parser. Changes if the wording OR the parser changes.",
+    "annotated_html_sha256": "exact markup. Can differ across browsers or Framer redeploys without wording changes."
+  }
 }

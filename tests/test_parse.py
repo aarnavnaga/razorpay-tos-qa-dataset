@@ -44,6 +44,23 @@ def test_fixture_rules():
     assert idx["N.intro.1"].part == "N"
 
 
+def test_fixture_tables_paren_items_and_br_split():
+    idx, _ = _idx(FIXTURE.read_text())
+    assert idx["B.I.9.2.5(b)"].parent == "B.I.9.2.5"
+    assert "PA-CB Outward Transactions: 25 (twenty-five) days from receipt." in idx["B.IB.1.2"].own_text
+    assert idx["B.IB.2.1.3"].own_text.startswith("Data Accuracy")
+
+
+def test_signals_regexes():
+    from rtq.signals import signals
+
+    assert signals("withhold for one hundred and twenty (120) days")["number"] == 1
+    assert signals("no later than twenty-four (24) hours")["number"] == 1
+    assert signals("its officers, directors and jammers,")["number"] == 0  # no spurious "Rs"
+    assert signals("INR 25,00,000/-")["number"] == 1
+    assert signals("Applicable Laws (amended from time to time)")["discretion"] == 0
+
+
 def test_fixture_xrefs():
     idx, _ = _idx(FIXTURE.read_text())
     from rtq.parse import resolve_xrefs
@@ -66,9 +83,13 @@ needs_snapshot = pytest.mark.skipif(not SNAPSHOT.exists(), reason="run `python -
 def test_snapshot_matches_lock():
     recs, warnings = parse_file(SNAPSHOT)
     lock = json.loads(LOCK.read_text())
-    assert warnings == []
+    # The one known oddity in the source: Part A prints "14.1.1" after 14.10.
+    assert warnings == ["out-of-sequence number A.14.1.1 printed after 14.10; kept as a sibling"]
     assert len(recs) == lock["n_clauses"]
-    assert content_sha256(recs) == lock["content_sha256"]
+    assert content_sha256(recs) == lock["parse_sha256"]
+    from rtq.snapshot import page_text_sha256
+
+    assert page_text_sha256(SNAPSHOT) == lock["page_text_sha256"]
 
 
 @needs_snapshot
@@ -94,6 +115,14 @@ def test_snapshot_seed_clauses():
     assert idx["B.I.3.4"]["shown_as"] == "3(d)"
     resolved = [r for x in idx["B.I.4.1"]["xrefs"] for r in x["resolved"]]
     assert resolved == ["B.I.2.1", "B.I.2.2", "A.16"]
+    # regressions found in review
+    assert "A.17(xl)" in idx and "A.17(xlv)" in idx           # roman numerals past 39
+    assert idx["B.VIII.2.1.3"]["own_text"].startswith("Data Accuracy")  # split at <br><br>
+    assert idx["A.14.1.1"]["parent"] == "A.14"                # printed out of sequence
+    assert "Domestic: 5 (five) days" in idx["B.I.1.2"]["text"]  # settlement table rows
+    assert "120 days" in idx["B.I.9.2.5(b)"]["own_text"]      # paragraph-level (b) is citable
+    assert idx["B.VIII.appendix.1"]["parent"] is None
+    assert any(x.get("note") for x in idx["A.3.6"]["xrefs"])  # "clause 3.5A" is flagged, not mis-resolved
     for r in recs:  # structural invariants
         if r["parent"]:
             assert r["parent"] in idx

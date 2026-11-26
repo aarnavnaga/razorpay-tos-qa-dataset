@@ -1,0 +1,240 @@
+"""Deterministic validators. Each check returns (passed, detail); an example ships only if all pass.
+
+The point of this layer is to catch, without an LLM, the failures that would make a compliance
+assistant dangerous: citations to clauses that don't exist, quotes that aren't in the clause,
+numbers that appear nowhere in the Terms, clause numbers invented in prose, and B/C examples
+that don't actually behave like B/C.
+"""
+from __future__ import annotations
+
+import json
+import re
+
+from pydantic import ValidationError
+from rapidfuzz import fuzz
+
+from .schema import GenOutput
+from .textnorm import for_match, word_count
+
+VAGUE_CLARIFY = re.compile(
+    r"(tell|share|provide|give|send) (me |us )?(a bit |some )?(more )?(details|context|information|info)\b"
+    r"|more (details|context|information)|can you elaborate|could you elaborate|what do you mean|anything else",
+    re.I,
+)
+UNCERTAINTY_MARKERS = [
+    "not specif", "silent", "doesn't say", "does not say", "doesn't specify", "does not specify", "unclear",
+    "not defined", "doesn't define", "does not define", "no fixed", "not stated", "isn't stated",
+    "doesn't settle", "does not settle", "don't settle", "do not settle", "doesn't address", "does not address",
+    "don't say", "do not say", "don't specify", "do not specify", "don't define", "do not define", "no maximum",
+    "no stated", "not set out", "leave", "left to", "not determined", "doesn't determine", "does not determine",
+    "don't determine", "do not determine", "no definition", "isn't defined", "not addressed", "no timeline",
+]
+OVERCLAIM = re.compile(r"\b(definitely|certainly|guarantee[sd]?|for sure|rest assured|no risk|100%)\b", re.I)
+_NUM = r"\d+(?:\.\d+)*(?:\([a-z0-9]+\))*"
+CLAUSE_REF = re.compile(
+    r"(?P<part>Part\s+A|Part\s+B,?\s+Part\s+[IVX]+[AB]?|Part\s+[IVX]+[AB]?)?[,\s]*"
+    rf"\b[Cc]lauses?\s+(?P<nums>{_NUM}(?:(?:\s*,\s*|\s+(?:and|or|to|through)\s+|\s*-\s*){_NUM})*)"
+)
+PART_MENTION = re.compile(r"Part\s+A\b|Part\s+B,?\s+Part\s+[IVX]+[AB]?\b|Part\s+[IVX]+[AB]?\b")
+NUM_TOKEN = re.compile(r"(?<![\w.])(\d{1,3}(?:,\d{2,3})+|\d+(?:\.\d+)?)(?![\w])")
+LEAK_TERMS = re.compile(r"\b(clause|part [ab]\b|sub-clause|section \d)", re.I)
+
+
+def parse_output(raw: str) -> tuple[GenOutput | None, str]:
+    txt = raw.strip()
+    if txt.startswith("```"):
+        txt = re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", txt)
+    start, end = txt.find("{"), txt.rfind("}")
+    if start < 0 or end < 0:
+        return None, "no JSON object found"
+    try:
+        data = json.loads(txt[start:end + 1])
+    except json.JSONDecodeError as e:
+        return None, f"invalid JSON: {e}"
+    try:
+        return GenOutput.model_validate(data), ""
+    except ValidationError as e:
+        return None, "schema: " + "; ".join(f"{'.'.join(map(str, x['loc']))}: {x['msg']}" for x in e.errors()[:6])
+
+
+class ClauseResolver:
+    def __init__(self, index: dict[str, dict]):
+        self.index = index
+        self.alias = {a: cid for cid, c in index.items() for a in c.get("aliases", [])}
+
+    def canon(self, cid: str) -> str | None:
+        cid = cid.strip()
+        if cid in self.index:
+            return cid
+        return self.alias.get(cid)
+
+    def resolve_ref(self, part: str | None, num: str, default_parts: list[str]) -> str | None:
+        parts = []
+        if part:
+            p = re.sub(r"\s+", " ", part.replace(",", "")).strip()
+            if p == "Part A":
+                parts = ["A"]
+            else:
+                m = re.search(r"Part ([IVX]+[AB]?)$", p)
+                parts = [f"B.{m.group(1)}"] if m else []
+        for pp in parts or default_parts:
+            c = self.canon(f"{pp}.{num}")
+            if c:
+                return c
+        return None
+
+
+def _numbers(text: str) -> set[str]:
+    return {n.replace(",", "") for n in NUM_TOKEN.findall(text)}
+
+
+def _ngrams(tokens: list[str], n: int) -> set[tuple]:
+    return {tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1)}
+
+
+def validate(out: GenOutput, category: str, slot: dict, context_ids: list[str], res: ClauseResolver, vcfg: dict) -> dict:
+    checks: dict[str, tuple[bool, str]] = {}
+    idx = res.index
+    resp = out.response
+
+    checks["category_fit"] = (out.category_fit.fits, "" if out.category_fit.fits else out.category_fit.reason[:200])
+
+    # ---- structure per category
+    problems = []
+    if category == "A":
+        if out.clarification or out.ambiguity:
+            problems.append("A must not carry clarification/ambiguity blocks")
+        if not (out.short_answer or "").strip():
+            problems.append("A needs short_answer")
+        if "?" in resp:
+            problems.append("A response asks a question")
+        if out.confidence != "high":
+            problems.append("A confidence must be high")
+    elif category == "B":
+        cl = out.clarification
+        if cl is None or out.ambiguity:
+            problems.append("B needs clarification block and no ambiguity block")
+        else:
+            if cl.question.count("?") != 1 or not cl.question.strip().endswith("?"):
+                problems.append("clarifying question must be one sentence ending in a single '?'")
+            if resp.count("?") != 1:
+                problems.append(f"response must ask exactly one question (found {resp.count('?')} '?')")
+            if fuzz.partial_ratio(for_match(cl.question), for_match(resp)) < 90:
+                problems.append("clarifying question is not in the response")
+            if VAGUE_CLARIFY.search(cl.question):
+                problems.append("clarifying question is generic")
+            if len(cl.branches) < 2:
+                problems.append("need >=2 branches")
+    elif category == "C":
+        am = out.ambiguity
+        if am is None or out.clarification:
+            problems.append("C needs ambiguity block and no clarification block")
+        low = resp.lower().replace("’", "'")
+        if not any(m in low for m in UNCERTAINTY_MARKERS):
+            problems.append("response never says the Terms leave this open")
+        if OVERCLAIM.search(resp):
+            problems.append(f"overclaiming language: {OVERCLAIM.search(resp).group(0)!r}")
+        if not out.escalate_to_human:
+            problems.append("C should recommend escalation (escalate_to_human=true)")
+        if out.confidence == "high":
+            problems.append("C confidence cannot be high")
+    checks["structure"] = (not problems, "; ".join(problems))
+
+    # ---- citations
+    ctx = set(context_ids)
+    missing, outside, bad_quotes, lengths = [], [], [], []
+    cited = set()
+    for c in out.citations:
+        cid = res.canon(c.clause_id)
+        if cid is None:
+            missing.append(c.clause_id)
+            continue
+        cited.add(cid)
+        if cid not in ctx:
+            outside.append(cid)
+        q = for_match(c.quote)
+        if q not in for_match(idx[cid]["text"]):
+            where = [k for k, v in idx.items() if v["kind"] != "section" and q and q in for_match(v["own_text"])]
+            bad_quotes.append(f"{c.clause_id}: quote not in clause" + (f" (found in {where[:2]})" if where else " (not in document)"))
+        n = word_count(c.quote)
+        if not (vcfg["min_quote_words"] <= n <= vcfg["max_quote_words"]):
+            lengths.append(f"{c.clause_id}: {n} words")
+    other_ids = []
+    if out.clarification:
+        other_ids += [i for b in out.clarification.branches for i in b.clause_ids]
+    if out.ambiguity:
+        other_ids += [i for k in out.ambiguity.known for i in k.clause_ids] + list(out.ambiguity.near_misses_checked)
+    missing += [i for i in other_ids if res.canon(i) is None]
+    checks["citations_exist"] = (not missing and bool(out.citations), f"unknown ids: {missing}" if missing else ("no citations" if not out.citations else ""))
+    checks["citations_from_context"] = (not outside, f"cited outside provided context: {outside}" if outside else "")
+    checks["quotes_verbatim"] = (not bad_quotes, "; ".join(bad_quotes))
+    checks["quote_length"] = (not lengths, "; ".join(lengths))
+    checks["has_primary_citation"] = (any(c.role == "primary" for c in out.citations), "")
+
+    # ---- clause numbers written in prose must exist and be among the cited clauses (or their family)
+    family = set()
+    for cid in cited:
+        family.add(cid)
+        p = idx[cid].get("parent")
+        while p:
+            family.add(p)
+            p = idx[p].get("parent")
+        family.update(idx[cid].get("children", []))
+    near = set(res.canon(i) for i in (out.ambiguity.near_misses_checked if out.ambiguity else []) if res.canon(i))
+    bad_refs = []
+    for m in CLAUSE_REF.finditer(resp):
+        part = m.group("part")
+        if not part:  # allow "Part A, Clause 16.1 ... and Clause 16.3" within one sentence
+            sent_start = max(resp.rfind(". ", 0, m.start()), resp.rfind("\n", 0, m.start())) + 1
+            prior = PART_MENTION.findall(resp[sent_start:m.start()])
+            part = prior[-1] if prior else None
+        for num in re.findall(_NUM, m.group("nums")):
+            if part is None:
+                bad_refs.append(f"'Clause {num}' has no Part (the same number exists in several Parts)")
+                continue
+            cid = res.resolve_ref(part, num, [])
+            if cid is None:
+                bad_refs.append(f"{part} Clause {num} does not exist")
+            elif cid not in family and cid not in near:
+                bad_refs.append(f"{cid} mentioned but not cited")
+    checks["prose_clause_refs"] = (not bad_refs, "; ".join(bad_refs))
+
+    # ---- every number in the response must come from a cited clause or the user's question
+    stripped = CLAUSE_REF.sub(" ", resp)
+    stripped = re.sub(r"\((?:shown as )?\d+\([a-z]+\)\)|\b\d+\([a-z]+\)", " ", stripped)
+    allowed = _numbers(out.question)
+    for cid in cited | family:
+        allowed |= _numbers(idx[cid]["text"])
+    stray = sorted(n for n in _numbers(stripped) if n not in allowed)
+    checks["numbers_grounded"] = (not stray, f"numbers not in cited clauses or question: {stray}" if stray else "")
+
+    # ---- question realism (assignment seed questions are the client's own wording: exempt)
+    qp = []
+    if not slot.get("fixed_question") and LEAK_TERMS.search(out.question):
+        qp.append(f"question mentions Terms structure ({LEAK_TERMS.search(out.question).group(0)!r})")
+    qtok = for_match(out.question).split()
+    for aid in ([] if slot.get("fixed_question") else slot["anchor_clause_ids"]):
+        if _ngrams(qtok, vcfg["leak_ngram"]) & _ngrams(for_match(idx[aid]["text"]).split(), vcfg["leak_ngram"]):
+            qp.append(f"question copies an {vcfg['leak_ngram']}-word run from {aid}")
+    qn = word_count(out.question)
+    if not (6 <= qn <= 140):
+        qp.append(f"question length {qn} words")
+    checks["question_realism"] = (not qp, "; ".join(qp))
+
+    rn = word_count(resp)
+    checks["response_length"] = (25 <= rn <= vcfg["max_response_words"], f"{rn} words")
+
+    if slot.get("fixed_question"):
+        same = fuzz.ratio(for_match(out.question), for_match(slot["fixed_question"])) >= 95
+        checks["fixed_question_kept"] = (same, "" if same else "assignment seed question was altered")
+
+    return {k: {"passed": bool(v[0]), "detail": v[1]} for k, v in checks.items()}
+
+
+def all_passed(checks: dict) -> bool:
+    return all(c["passed"] for c in checks.values())
+
+
+def failure_feedback(checks: dict) -> str:
+    lines = [f"- {k}: {v['detail'] or 'failed'}" for k, v in checks.items() if not v["passed"]]
+    return "\n".join(lines)

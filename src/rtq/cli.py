@@ -19,7 +19,104 @@ def cmd_snapshot(cfg: Config, args):
 def cmd_ingest(cfg: Config, args):
     from .ingest import build_index
 
-    build_index(cfg, update_lock=args.update_lock)
+    build_index(cfg, update_lock=args.update_lock, allow_drift=args.allow_drift)
+
+
+def _llm(cfg: Config, backend: str):
+    from .llm import LLM, Cache, make_backend
+
+    return LLM(Cache(cfg.root / cfg["paths"]["cache_dir"]), make_backend(backend, cfg.root / cfg["paths"]["batch_dir"]))
+
+
+def _index(cfg: Config):
+    from .parse import load_index
+
+    p = cfg.path("clause_index")
+    if not p.exists():
+        raise SystemExit("clause index missing: run `python -m rtq ingest` first")
+    return load_index(p)
+
+
+def cmd_plan(cfg: Config, args):
+    from .plan import build_plan, write_plan
+
+    slots = build_plan(cfg, _index(cfg))
+    write_plan(slots, cfg.path("out_dir") / "plan.jsonl")
+    print(f"[plan] {len(slots)} slots -> out/plan.jsonl")
+    return slots
+
+
+def cmd_generate(cfg: Config, args):
+    from . import generate
+
+    slots = cmd_plan(cfg, args)
+    llm = _llm(cfg, args.backend)
+    summary = generate.run(cfg, llm, slots, _index(cfg))
+    print(f"[generate] {json.dumps(summary)}")
+    if summary["status"] == "pending":
+        print(f"[generate] {summary['llm']['pending']} request(s) queued in {cfg['paths']['batch_dir']}/requests. "
+              "Fulfil them (scripts/BATCH_WORKER.md), then re-run this command.")
+        return 3
+
+
+def cmd_judge(cfg: Config, args):
+    from . import judge
+
+    ds = cfg.path("out_dir") / "dataset.jsonl"
+    examples = [json.loads(line) for line in ds.read_text().splitlines()]
+    summary = judge.run(cfg, _llm(cfg, args.backend), examples, _index(cfg))
+    print(f"[judge] {json.dumps(summary)}")
+    if summary["status"] == "pending":
+        print("[judge] requests queued; fulfil them (scripts/BATCH_WORKER.md), then re-run.")
+        return 3
+
+
+def cmd_report(cfg: Config, args):
+    from . import report
+
+    path = report.build(cfg, _index(cfg))
+    print(f"[report] wrote {path.relative_to(cfg.root)}")
+
+
+def cmd_batch_status(cfg: Config, args):
+    import json as _j
+
+    bd = cfg.root / cfg["paths"]["batch_dir"]
+    reqs = sorted((bd / "requests").glob("*.json")) if (bd / "requests").exists() else []
+    done = {p.stem for p in (bd / "responses").glob("*.json")} if (bd / "responses").exists() else set()
+    from .llm import Cache
+
+    cache = Cache(cfg.root / cfg["paths"]["cache_dir"])
+    open_ = [p for p in reqs if p.stem not in done and cache.get(p.stem) is None]
+    print(f"[batch] {len(reqs)} request files, {len(open_)} unfulfilled")
+    if args.shards and open_:
+        man = bd / "manifests"
+        man.mkdir(exist_ok=True)
+        for old in man.glob("*.txt"):
+            old.unlink()
+        for i in range(args.shards):
+            part = open_[i::args.shards]
+            if part:
+                (man / f"shard_{i:02d}.txt").write_text("\n".join(str(p) for p in part) + "\n")
+        print(f"[batch] wrote {min(args.shards, len(open_))} manifest(s) to {man}")
+    for p in open_[: args.show]:
+        print("  ", _j.loads(p.read_text())["purpose"], p.stem[:12])
+
+
+def cmd_batch_export(cfg: Config, args):
+    """Write unfulfilled requests as Anthropic Message Batches JSONL (submit unchanged with the Batches API)."""
+    import json as _j
+
+    bd = cfg.root / cfg["paths"]["batch_dir"]
+    out = bd / "message_batches.jsonl"
+    n = 0
+    with out.open("w") as f:
+        for p in sorted((bd / "requests").glob("*.json")):
+            if (bd / "responses" / p.name).exists():
+                continue
+            f.write(_j.dumps(_j.loads(p.read_text())["anthropic_batch_request"], ensure_ascii=False) + "\n")
+            n += 1
+    print(f"[batch] {n} requests -> {out}")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -29,13 +126,32 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("snapshot", help="capture razorpay.com/terms with headless Chromium").set_defaults(fn=cmd_snapshot)
     s = sub.add_parser("ingest", help="parse snapshot into the clause index and check the lock")
-    s.add_argument("--update-lock", action="store_true", help="accept current wording as the new pin")
+    s.add_argument("--update-lock", action="store_true", help="accept the current snapshot and parser output as the new pin")
+    s.add_argument("--allow-drift", action="store_true", help="continue when the Terms wording differs from the lock")
     s.set_defaults(fn=cmd_ingest)
+    sub.add_parser("plan", help="write the seeded slot plan").set_defaults(fn=cmd_plan)
+    for name, fn, help_ in [("generate", cmd_generate, "generate + validate + repair the dataset"),
+                            ("judge", cmd_judge, "LLM-as-judge evaluation + judge calibration")]:
+        s = sub.add_parser(name, help=help_)
+        s.add_argument("--backend", default=None, choices=["anthropic", "openai", "batch", "replay"])
+        s.set_defaults(fn=fn)
+    sub.add_parser("report", help="write out/eval_summary.md from dataset + judgments").set_defaults(fn=cmd_report)
+    sub.add_parser("batch-export", help="unfulfilled requests as Message Batches JSONL").set_defaults(fn=cmd_batch_export)
+    s = sub.add_parser("batch-status", help="list unfulfilled batch requests; --shards N writes worker manifests")
+    s.add_argument("--shards", type=int, default=0)
+    s.add_argument("--show", type=int, default=0)
+    s.set_defaults(fn=cmd_batch_status)
     return p
 
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     cfg = Config.load(args.config)
+    if getattr(args, "backend", "unset") is None:
+        from .llm import default_backend_name
+
+        args.backend = default_backend_name()
     rc = args.fn(cfg, args)
+    if isinstance(rc, list):
+        rc = 0
     return int(rc or 0)

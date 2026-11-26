@@ -1,9 +1,17 @@
 {
-  "url": "https://razorpay.com/terms/",
-  "fetched_at_utc": "2026-11-26T00:52:40.615Z",
-  "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/6.28899.6 Chrome/156.0.8078.100 Safari/537.36",
+  "annotate_js_sha256_no_trailing_newline": "ff2b757e071f9e62a1e7a570a23bd8b249919baee1a217c16c07880f3653ac9f",
+  "annotated_html_sha256": "807ea402f7bad071154147f1858a34d1526ee2eab1f5456a7a05998b1fdff911",
   "banner_effective": "Effective January 01, 2026",
-  "annotated_html_sha256": "915f210314c7c4c3bfe4a89c059d6f9586154639cef288196f9b6b0401ead2d3",
-  "annotation": "data-m = browser-rendered list marker computed from CSS counters; data-style = list-style-type",
-  "clean_html_sha256_unannotated": "316f623598ebb91a9ab012784c53ecba30d410f889f115d09f3dc7ac36faf24c"
+  "capture_method": "desktop Chromium (Claude desktop browser pane) running src/rtq/annotate.js",
+  "fetched_at_utc": "2026-11-26T01:12:24.585Z",
+  "list_marker_stats": {
+    "OL:decimal": 67,
+    "OL:lower-alpha": 140,
+    "OL:lower-roman": 71,
+    "UL:disc": 29,
+    "UL:square": 2
+  },
+  "url": "https://razorpay.com/terms/",
+  "annotate_js_sha256": "82c0d8fea697b55f21d48fc6cd818d542bd7de7860b13e03040fb711937f9dec",
+  "note": "annotate_js_sha256_no_trailing_newline is the hash of the exact script text executed in the browser; annotate_js_sha256 is the committed file (same text plus a final newline)."
 }
