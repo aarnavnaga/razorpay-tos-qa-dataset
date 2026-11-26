@@ -1,0 +1,14 @@
+{
+ "key": "a047588d704e2e4b1030a05f124fc8bf761b256cb4b80f96279460cdb2bd059b",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-A-004:main",
+ "temperature": 0.0,
+ "seed": 1882692295,
+ "content": "{\"reasoning\": \"Part A Clause 12.4 says that under no circumstance may the merchant store sensitive Customer Data, expressly including the full card number and expiry date, in its own systems, and Part I Clause 6.1(iv) separately bars storing Payment Instrument credentials. The proposal to keep the full card number and expiry in the merchant's own database is squarely prohibited, with no condition or missing fact that could change the answer. The tokenisation clauses show the permitted route for saved cards but do not alter the answer to this question.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"high\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-12",
+ "fulfilled_at": "2026-11-26T22:51:59Z",
+ "latency_s": 0.0
+}

@@ -1,0 +1,14 @@
+{
+ "key": "96a1a09603403da90243f8e340687b1275181e3a2dedab88cc98e482d3c435d5",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-C-002:main",
+ "temperature": 0.0,
+ "seed": 1191400074,
+ "content": "{\"reasoning\": \"Part B, Part I, Clause 4.5 says the merchant is liable on breach of the fraud amount thresholds in the NPCI guideline 'Fraud liability guidelines on UPI transactions' NPCI/2022-23/RMD/001, and that the decision of NPCI or the acquiring bank is final and binding. The thresholds themselves are not stated in the Terms, so the user cannot put a number in the planning doc from these clauses, and no further fact about the user's business would supply one. The rule is delegated to an external NPCI guideline whose content is not given.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"external_reference\", \"confidence\": \"high\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-15",
+ "fulfilled_at": "2026-11-26T22:52:12Z",
+ "latency_s": 0.0
+}

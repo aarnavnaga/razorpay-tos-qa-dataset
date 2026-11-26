@@ -1,0 +1,14 @@
+{
+ "key": "98f307b1b0f204108cd820fc32d8b50d5e7ade2ed7225128ef3a1dcd8046e6f4",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-A-013:main",
+ "temperature": 0.0,
+ "seed": 1154628973,
+ "content": "{\"reasoning\": \"Clause A.14.2(d) is the only clause on point: Razorpay 'may' settle the Transaction Amount to a third party on the merchant's instructions, but only if the merchant represents that the third party 'directly interfaces (as a Payee) with the Customers (as a Payer)', and the merchant also represents and must maintain annual turnover above INR 40 lakh (or export turnover above INR 5 lakh) and notify Razorpay if it falls below. Whether a marketplace's sellers 'directly interface' as Payee is not defined, and 'may' leaves the decision to Razorpay with no standard, so no single missing fact produces a definite answer from the clauses. The clauses also say nothing about the mechanics, fees or wider platform liabilities of split settlement, so the user should confirm eligibility with Razorpay before committing engineering time.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"undefined_term\", \"confidence\": \"medium\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-15",
+ "fulfilled_at": "2026-11-26T22:51:56Z",
+ "latency_s": 0.0
+}

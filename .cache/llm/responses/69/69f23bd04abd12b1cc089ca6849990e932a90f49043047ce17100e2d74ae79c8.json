@@ -1,0 +1,14 @@
+{
+ "key": "69f23bd04abd12b1cc089ca6849990e932a90f49043047ce17100e2d74ae79c8",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-C-009:main",
+ "temperature": 0.0,
+ "seed": 1349105204,
+ "content": "{\"reasoning\": \"Part I Clause 2.1 says the Chargeback Amount is deducted and may be used, based on the Facility Provider's decision, either to process the chargeback in favour of the customer or to credit the merchant. No clause states when, or within how many days, a credited amount is returned to the merchant after the Facility Provider decides in its favour. The seven-day period in Clause 2.3 is the merchant's period to reimburse a debit note, not a refund timeline to the merchant, so the Terms are silent on the date the CFO wants.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"silent\", \"confidence\": \"high\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-12",
+ "fulfilled_at": "2026-11-26T22:52:07Z",
+ "latency_s": 0.0
+}

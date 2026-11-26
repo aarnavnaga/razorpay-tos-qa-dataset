@@ -1,0 +1,14 @@
+{
+ "key": "4a6ec4451c33e939ba240b1b1510116574a14ec99fcefbbd3b7114b23e9b010b",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-B-009:main",
+ "temperature": 0.0,
+ "seed": 786338997,
+ "content": "{\"reasoning\":\"The liability point is explicit: B.I.9.2.1(iii) says the Reserve does not cap liability and the merchant remains liable for any shortfall, with set-off and recovery rights unaffected (also A.14.2(b) and B.I.1.6). The forward settlement impact depends on the Reserve type, which the user did not state: a Rolling Reserve keeps withholding a fixed percentage per Reserve Schedule, whereas a Fixed Reserve lets Razorpay resume withholding (up to 100% of each settlement if no rate is specified) until the corpus is restored. Once the type is known, the clauses give a different, definite answer for each.\",\"category\":\"B\",\"decisive_fact\":\"Whether the Reserve on the account is a Rolling Reserve or a Fixed Reserve (and its percentage or corpus as set in the Reserve Schedule)\",\"ambiguity_type\":null,\"confidence\":\"medium\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-04",
+ "fulfilled_at": "2026-11-26T22:51:30Z",
+ "latency_s": 0.0
+}

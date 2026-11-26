@@ -1,0 +1,14 @@
+{
+ "key": "f91d55debcd3c0c8cc8169a85cd45359e68e258e445f367d13318a95fd31daec",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-C-016:main",
+ "temperature": 0.0,
+ "seed": 1012347679,
+ "content": "{\"reasoning\": \"The clauses give Razorpay a right to monitor and report transactions 'as required under the Master Directions, Applicable Laws and Razorpay PA policies' (6.5) and to monitor, review and disclose information as necessary to satisfy Applicable Laws (2.7), but no clause defines when a payment is reviewed or reported. The standard is delegated to external regulation and to internal policies that are not given, so there is no concrete rule to point the customer to. The SNRR reporting clause (8.14) and the e-mandate/subscription clauses are about other situations.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"external_reference\", \"confidence\": \"high\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-00",
+ "fulfilled_at": "2026-11-26T22:51:35Z",
+ "latency_s": 0.0
+}

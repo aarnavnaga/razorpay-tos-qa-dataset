@@ -1,0 +1,15 @@
+{
+  "_about": "Manual check of every claim the silence auditor marked 'addressed' (12 claims across 8 examples). Each verdict was made by reading the cited clause text against the example's full response. real = the example claims a gap the Terms fill; partial = the Terms speak to part of it; auditor_error = the example is right (often it already discusses the clause the auditor cites).",
+  "G007": {"example": "rtq-C-002", "verdict": "partial", "note": "A.2.25 says penalties passed to Razorpay for the merchant's acts are recovered from settlements; what the liability consists of is still left to NPCI."},
+  "G019": {"example": "rtq-C-005", "verdict": "real", "note": "A.2.14(e) is a Part A warranty that the merchant's use of the Services does not facilitate the sale of prohibited products, so a domestic marketplace is bound."},
+  "G032": {"example": "rtq-C-008", "verdict": "auditor_error", "note": "The response analyses A.3.6 directly; its point is that 'Section 19.40 of the Income Tax Act, 1961' is not a real section reference. The auditor read 19.40 as an answer."},
+  "G036": {"example": "rtq-C-008", "verdict": "auditor_error", "note": "The claim is only that A.3.5 covers fee TDS, which the auditor itself confirms."},
+  "G037": {"example": "rtq-C-008", "verdict": "auditor_error", "note": "Same as G032."},
+  "G038": {"example": "rtq-B-012", "verdict": "real", "note": "B.IA.1.4(a): all Fees, which include Device rentals, are deducted from the monies settled to the merchant, with e-mandate as the fallback."},
+  "G045": {"example": "rtq-C-010", "verdict": "real", "note": "B.II.11 lets Razorpay withhold settlements on a suspected-fraud e-mandate debit, and B.II.14 recovers Sponsor Bank dispute charges from the merchant's funds. The response cites neither."},
+  "G059": {"example": "rtq-C-013", "verdict": "auditor_error", "note": "The response already cites A.14.2(b) (set-off without prior notice) and correctly says it covers recovery, not notice of an indemnity claim."},
+  "G086": {"example": "rtq-C-018", "verdict": "real", "note": "A.1.1: the merchant has no right to use Razorpay's marks, including logos, without explicit consent."},
+  "G087": {"example": "rtq-C-018", "verdict": "partial", "note": "No consequence specific to 14.2(c), but the general breach remedies (A.8.1 indemnity, A.16.1(a) suspension) apply."},
+  "G089": {"example": "rtq-C-018", "verdict": "real", "note": "Same as G086: the response says the Terms are silent on displaying the logo, and A.1.1 answers it."},
+  "G095": {"example": "rtq-C-019", "verdict": "auditor_error", "note": "The auditor's own note says the claim is accurate."}
+}

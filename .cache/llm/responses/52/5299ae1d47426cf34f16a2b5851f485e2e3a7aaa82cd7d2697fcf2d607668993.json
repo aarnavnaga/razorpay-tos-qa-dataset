@@ -1,0 +1,14 @@
+{
+ "key": "5299ae1d47426cf34f16a2b5851f485e2e3a7aaa82cd7d2697fcf2d607668993",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-B-010:main",
+ "temperature": 0.0,
+ "seed": 1127283388,
+ "content": "{\"reasoning\": \"Clause 14.3 says fees are charged in the manner, rates and frequency Razorpay PA determines, that Razorpay reserves the right to update fees 'including for Services for which no charge has been levied previously', and that the merchant is liable for additional fees where it avails value-added services 'irrespective of whether they have been available free of charge previously'; 3.1 adds that Razorpay may update fees at its sole discretion. Auto-reminders on payment links that were previously free fit this squarely, and no signature is needed because the Terms themselves are the agreement. The shown clauses give no notice period or consent step, but that does not change the answer to whether Razorpay can start billing.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"high\"}\n",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-03",
+ "fulfilled_at": "2026-11-26T22:52:41Z",
+ "latency_s": 0.0
+}

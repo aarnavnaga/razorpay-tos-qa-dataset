@@ -64,6 +64,19 @@ def _table(headers, rows):
     return "\n".join(out)
 
 
+GROUP_LABELS = {"v1_0_first_pass": "passed validators v1.0 on the first attempt",
+                "rescued_by_recalibration": "failed v1.0, passes after the rule fixes (no regeneration)",
+                "needed_llm_repair_or_reanchor": "needed an LLM repair turn or a new anchor"}
+
+
+def _clip(s, n):
+    """Shorten to at most n characters at a word boundary, marking the cut."""
+    s = (s or "").replace("|", "/").strip()
+    if len(s) <= n:
+        return s
+    return s[:n].rsplit(" ", 1)[0].rstrip(",;:") + " (...)"
+
+
 def _pct(x, n):
     return f"{100 * x / n:.0f}%" if n else "n/a"
 
@@ -92,8 +105,8 @@ def build(cfg: Config, index: dict):
     L.append(_table(["item", "value"], [
         ["Terms snapshot", f"{lock['url']} ({lock.get('banner_effective')}), captured {lock.get('captured_at_utc')}"],
         ["wording pin (page_text_sha256)", f"`{lock['page_text_sha256'][:16]}`"],
-        ["generator", f"{cfg['generation']['model']} (backend: {dict(gen_backends)})"],
-        ["judge", f"{cfg['judge']['model']} (fulfilled by: {dict(judge_fb)})"],
+        ["generator", f"{cfg['generation']['model']}; " + ", ".join(f"{v} examples via the {k} backend" for k, v in gen_backends.items())],
+        ["judge", f"{cfg['judge']['model']}; " + ", ".join(f"{v} calls fulfilled by {k}" for k, v in judge_fb.items())],
         ["examples", f"{len(ds)} ({', '.join(f'{SHORT[c]}={sum(e['category'] == c for e in ds)}' for c in CATS)})"],
     ]))
 
@@ -107,9 +120,9 @@ def build(cfg: Config, index: dict):
     for e in ds:
         if e["provenance"]["origin"] != "assignment_seed":
             continue
-        prim = [c["label"] for c in e["gold"]["citations"] if c["role"] == "primary"]
+        prim = list(dict.fromkeys(c["label"] for c in e["gold"]["citations"] if c["role"] == "primary"))
         b = (blind.get(e["id"]) or {}).get("category", "?")
-        seed_rows.append([e["provenance"]["slot_id"], SHORT[e["category"]], "; ".join(prim[:2]), b, (e.get("notes") or "")[:170]])
+        seed_rows.append([e["provenance"]["slot_id"], SHORT[e["category"]], "; ".join(prim[:2]), b, _clip(e.get("notes"), 200)])
     if seed_rows:
         L.append(_table(["seed", "shipped as", "primary clause(s)", "judge blind call", "what changed"], seed_rows))
     lost = [p["slot_id"] for p in plan if p.get("origin") == "assignment_seed" and p["slot_id"] not in
@@ -132,7 +145,7 @@ def build(cfg: Config, index: dict):
                      orig[(SHORT[c], "planned")], f"{mean(words):.0f}", f"{mean(cites):.1f}",
                      len({t for e in es for t in e["topics"]})])
     L.append(_table(["cat", "n", "assignment seeds", "scenario seeds", "planned", "mean response words",
-                     "mean citations", "distinct topics"], rows))
+                     "mean citations", "distinct topic tags"], rows))
     openings = [" ".join(re.findall(r"[a-z']+", e["gold"]["response"].lower())[:3]) for e in ds]
     qopen = [" ".join(re.findall(r"[a-z']+", e["question"].lower())[:3]) for e in ds]
     metrics["opening_diversity"] = round(len(set(openings)) / max(len(ds), 1), 3)
@@ -192,12 +205,20 @@ def build(cfg: Config, index: dict):
         rows.append(row)
     L.append(_table(["cat", "n"] + DIMS + ["overall", "pass"], rows))
     metrics["pass_rate"] = round(sum(passes(rubric.get(e["id"])) for e in ds) / max(len(ds), 1), 3)
-    fl = Counter(f for r in rubric.values() for f in FLAGS if (r.get("flags") or {}).get(f) and not None)
+    sev_c = Counter(((rubric.get(e["id"]) or {}).get("most_serious_issue") or {}).get("severity", "?") for e in ds)
+    msc = [(e["id"], (rubric.get(e["id"]) or {}).get("missed_settling_clause")) for e in ds
+           if (rubric.get(e["id"]) or {}).get("missed_settling_clause")]
+    metrics["severity"] = dict(sev_c)
+    L.append("\nMost serious issue per example (judge): " + ", ".join(f"{k} {sev_c.get(k, 0)}" for k in ("none", "minor", "major", "critical"))
+             + (f". The judge named a clause the example should have used in {len(msc)} examples: "
+                + ", ".join(f"`{i}` ({c})" for i, c in msc) if msc else "") + ".")
+    fl = Counter(f for e in ds for f in FLAGS if ((rubric.get(e["id"]) or {}).get("flags") or {}).get(f))
     L.append("\nFlags raised on the shipped dataset: " + (", ".join(f"`{k}` {v}" for k, v in fl.most_common()) or "none") + ".")
     ck_rows = []
+    clean = [rubric[e["id"]] for e in ds if rubric.get(e["id"])]  # the shipped examples only, not corrupted copies
     for group, items in CHECKLIST.items():
         for it in items:
-            vals = [(r.get("checklist") or {}).get(it) for r in rubric.values()]
+            vals = [(r.get("checklist") or {}).get(it) for r in clean]
             vals = [v for v in vals if v is not None]
             if vals:
                 ck_rows.append([group, f"`{it}`", f"{sum(vals)}/{len(vals)}"])
@@ -223,6 +244,7 @@ def build(cfg: Config, index: dict):
     # ---------------- judge calibration
     L.append("\n## 5. Can the judge be trusted? Calibration\n")
     corr = _load_jsonl(out / "corruptions.jsonl")
+    rubric_clean = [e["id"] for e in ds if rubric.get(e["id"])]
     det = defaultdict(lambda: [0, 0])
     corr_rows = []
     for c in corr:
@@ -244,18 +266,138 @@ def build(cfg: Config, index: dict):
     missed = [c for c, hit, _ in corr_rows if not hit]
     if missed:
         L.append("Missed: " + ", ".join(f"`{c['id']}`" for c in missed) + ".")
+    # false-positive control: the same predicates applied to the clean (uncorrupted) originals
+    fp_rows = []
+    for kind in det:
+        fired = sum(bool(EXPECT[kind](rubric[e["id"]])) for e in ds if rubric.get(e["id"]))
+        fp_rows.append([f"`{kind}`", f"{det[kind][0]}/{det[kind][1]}", f"{fired}/{len(rubric_clean)}"])
+    metrics["false_positive_baseline"] = {r[0].strip("`"): r[2] for r in fp_rows}
+    L.append("\n**False-positive control.** The same detection predicate applied to the 60 clean originals; a "
+             "predicate that fires often on clean data would make detection meaningless.\n")
+    L.append(_table(["predicate", "fires on corrupted copies", "fires on clean originals"], fp_rows))
+
     pairs = [(rubric[i], stab[i]) for i in stab if rubric.get(i) and stab.get(i)]
     if pairs:
-        ov_a = [a["overall"] for a, _ in pairs]
-        ov_b = [b["overall"] for _, b in pairs]
-        dim_agree = {d: mean(abs(a[d]["score"] - b[d]["score"]) for a, b in pairs) for d in DIMS}
+        exact = {d: sum(a[d]["score"] == b[d]["score"] for a, b in pairs) / len(pairs) for d in DIMS}
+        within1 = {d: sum(abs(a[d]["score"] - b[d]["score"]) <= 1 for a, b in pairs) / len(pairs) for d in DIMS}
+        flag_agree = sum(all(bool((a.get("flags") or {}).get(f)) == bool((b.get("flags") or {}).get(f)) for f in FLAGS)
+                         for a, b in pairs)
         same_pass = sum(passes(a) == passes(b) for a, b in pairs)
-        metrics["stability"] = {"n": len(pairs), "overall_kappa_w": _kappa(ov_a, ov_b, weighted=True),
-                                "pass_agreement": same_pass / len(pairs), "mean_abs_diff": dim_agree}
-        L.append(f"\n**Stability.** {len(pairs)} examples were judged a second time by an independent judge call. "
-                 f"Pass/fail agreed on {same_pass}/{len(pairs)}; quadratic-weighted kappa on `overall` = "
-                 f"{metrics['stability']['overall_kappa_w']}; mean absolute score difference per dimension: "
-                 + ", ".join(f"{d} {v:.2f}" for d, v in dim_agree.items()) + ".")
+        sev_same = sum((a.get("most_serious_issue") or {}).get("severity") == (b.get("most_serious_issue") or {}).get("severity")
+                       for a, b in pairs)
+        bl_pairs = [(blind[i], by["blind-stability"][i]) for i in by["blind-stability"] if blind.get(i) and by["blind-stability"].get(i)]
+        bl_same = sum(a.get("category") == b.get("category") for a, b in bl_pairs)
+        metrics["stability"] = {"n": len(pairs), "exact": exact, "within1": within1, "pass_agreement": same_pass / len(pairs),
+                                "flag_agreement": flag_agree / len(pairs), "blind_rerun_agreement": bl_same / max(len(bl_pairs), 1),
+                                "overall_kappa_w": _kappa([a["overall"] for a, _ in pairs], [b["overall"] for _, b in pairs], weighted=True)}
+        L.append(f"\n**Stability.** {len(pairs)} examples (4 per category) were judged a second time by a different worker, "
+                 f"blind classification included. Pass/fail agreed on {same_pass}/{len(pairs)}, all five flags on "
+                 f"{flag_agree}/{len(pairs)}, severity of the most serious issue on {sev_same}/{len(pairs)}, and the blind "
+                 f"A/B/C call on {bl_same}/{len(bl_pairs)}.\n")
+        L.append(_table(["dimension", "exact agreement", "within 1 point"],
+                        [[d, f"{100 * exact[d]:.0f}%", f"{100 * within1[d]:.0f}%"] for d in DIMS]))
+
+    # ---------------- silence audit
+    claims = {c["claim_id"]: c for c in _load_jsonl(out / "silence_claims.jsonl")}
+    verdicts = {}
+    for k, v in by["silence"].items():
+        for r in (v or {}).get("results", []):
+            verdicts[r["claim_id"]] = r
+    if claims:
+        cnt = Counter(v.get("verdict") for v in verdicts.values())
+        bad_ids = [cid for v in verdicts.values() for cid in v.get("clause_ids", []) if cid not in index]
+        per_ex = defaultdict(list)
+        for cid, v in verdicts.items():
+            if v.get("verdict") == "addressed":
+                per_ex[claims[cid]["example_id"]].append((cid, v))
+        metrics["silence_audit"] = {"claims": len(claims), "verdicts": dict(cnt), "examples_with_false_silence": sorted(per_ex),
+                                    "unknown_clause_ids_cited_by_auditor": bad_ids}
+        L.append("\n## 6. Silence audit: are the \"Terms don't say\" claims true?\n")
+        L.append(f"Every claim that the Terms are silent ({len(claims)} claims: each `ambiguity.unknown` item plus gap "
+                 f"statements in responses) was checked by the judge against the **full** Terms, not the retrieved window. "
+                 f"Verdicts: addressed {cnt.get('addressed', 0)}, partly {cnt.get('partly', 0)}, silent {cnt.get('silent', 0)}"
+                 f"{', unparsed ' + str(len(claims) - len(verdicts)) if len(claims) > len(verdicts) else ''}. "
+                 f"{len(per_ex)} of {len(set(c['example_id'] for c in claims.values()))} examples that claim a gap contain at "
+                 f"least one gap the auditor found addressed elsewhere in the document"
+                 + (f" (auditor cited {len(bad_ids)} non-existent clause IDs, ignored)" if bad_ids else "") + ".\n")
+        rp = cfg.root / "analysis" / "silence_review.json"
+        review = {k: v for k, v in json.loads(rp.read_text()).items() if not k.startswith("_")} if rp.exists() else {}
+        rows = []
+        for eid, lst in sorted(per_ex.items()):
+            for cid, v in lst:
+                m = review.get(cid, {})
+                rows.append([f"`{eid}`", cid, _clip(claims[cid]["claim"], 110), ", ".join(v.get("clause_ids", [])[:3]),
+                             m.get("verdict", "not reviewed"), _clip(m.get("note"), 170)])
+        if rows:
+            L.append(_table(["example", "claim", "claimed gap", "auditor: addressed by", "manual check", "why"], rows))
+        if review:
+            mv = Counter(review[c]["verdict"] for c in review)
+            ex_v = {}
+            for c, m in review.items():
+                rank = {"real": 2, "partial": 1, "auditor_error": 0}[m["verdict"]]
+                ex_v[m["example"]] = max(ex_v.get(m["example"], -1), rank)
+            ev = Counter({2: "real", 1: "partial", 0: "auditor_error"}[r] for r in ex_v.values())
+            metrics["silence_audit"]["manual_review"] = {"claims": dict(mv), "examples": dict(ev),
+                                                         "confirmed_examples": sorted(e for e, r in ex_v.items() if r == 2)}
+            L.append(f"\nManual check of all {len(review)} 'addressed' verdicts (analysis/silence_review.json): real {mv.get('real', 0)}, "
+                     f"partial {mv.get('partial', 0)}, auditor error {mv.get('auditor_error', 0)}. By example: "
+                     f"{ev.get('real', 0)} contain a confirmed false gap, {ev.get('partial', 0)} a partial one, and "
+                     f"{ev.get('auditor_error', 0)} were flagged wrongly. The auditor over-flags most when the example already "
+                     f"discusses the clause it cites, so its 'addressed' verdict is a lead for review, not a label.\n")
+
+    # ---------------- pre-registered predictions vs judge
+    pred_p = cfg.root / "analysis" / "predictions.md"
+    if pred_p.exists():
+        txt = pred_p.read_text()
+        table_part = txt.split("Runners-up")[0]
+        predicted = list(dict.fromkeys(re.findall(r"\| (rtq-[ABC]-\d{3}) \|", table_part)))
+        judge_failed = {e["id"] for e in ds if not passes(rubric.get(e["id"]))}
+        severe = {e["id"] for e in ds if ((rubric.get(e["id"]) or {}).get("most_serious_issue") or {}).get("severity") in ("major", "critical")}
+        sa = metrics.get("silence_audit", {})  # count only manually confirmed false gaps when the review exists
+        silence_hit = set(sa["manual_review"]["confirmed_examples"] if "manual_review" in sa else sa.get("examples_with_false_silence", []))
+        rows = []
+        for pid in predicted:
+            r = rubric.get(pid) or {}
+            rows.append([f"`{pid}`", "yes" if pid in judge_failed else "no",
+                         (r.get("most_serious_issue") or {}).get("severity", "?"),
+                         r.get("missed_settling_clause") or "-", "yes" if pid in silence_hit else "no"])
+        caught = sum(1 for pid in predicted if pid in judge_failed or pid in severe or pid in silence_hit)
+        metrics["predictions_caught"] = {"caught": caught, "predicted": len(predicted)}
+        L.append("\n## 7. Did the judge find what the reviewers found?\n")
+        L.append("Before the judge ran, two review agents read all 60 examples against the clause text and committed their "
+                 "findings (analysis/predictions.md, commit `e0ccc3b`). This scores the automated evaluation against them.\n")
+        L.append(_table(["predicted defect", "judge: fail", "judge: severity", "judge: missed clause", "silence audit: confirmed false gap"], rows))
+        L.append(f"\nThe automated evaluation (rubric fail, major/critical severity, or a confirmed silence-audit gap) flagged **{caught}/{len(predicted)}** "
+                 f"of the pre-registered defects. Judge failures not predicted by the reviewers: "
+                 + (", ".join(f"`{i}`" for i in sorted(judge_failed - set(predicted))) or "none") + ".")
+
+    # ---------------- surface leakage
+    L.append("\n## 8. Dataset-level checks\n")
+    rows = []
+    for c in CATS:
+        es = [e for e in ds if e["category"] == c]
+        w = [len(e["gold"]["response"].split()) for e in es]
+        conf = Counter(e["gold"]["confidence"] for e in es)
+        esc = sum(e["gold"]["escalate_to_human"] for e in es)
+        op = Counter(" ".join(re.findall(r"[a-z']+", e["gold"]["response"].lower())[:3]) for e in es).most_common(1)[0]
+        rows.append([SHORT[c], f"{min(w)}-{max(w)}", ", ".join(f"{k} {v}" for k, v in sorted(conf.items())), f"{esc}/{len(es)}",
+                     f"\"{op[0]}\" x{op[1]}"])
+    L.append("**Can the label be read off surface features?** If response length, confidence or escalation alone separate "
+             "the categories, a model trained on this data can learn the shortcut instead of the judgment.\n")
+    L.append(_table(["cat", "response words", "confidence", "escalate", "most common opening"], rows))
+    groups_p = cfg.root / "analysis" / "validator_v10_groups.json"
+    if groups_p.exists():
+        g = json.loads(groups_p.read_text())
+        slot_to_id = {e["provenance"]["slot_id"]: e["id"] for e in ds}
+        rows = []
+        for name, slots_ in g.items():
+            ids = [slot_to_id[x] for x in slots_ if x in slot_to_id and rubric.get(slot_to_id[x])]
+            if ids:
+                rows.append([GROUP_LABELS.get(name, name.replace("_", " ")), len(ids), f"{sum(passes(rubric[i]) for i in ids)}/{len(ids)}",
+                             f"{mean(rubric[i]['overall'] for i in ids):.2f}"])
+        L.append("\n**Did the validator recalibration let bad examples through?** Judge results by validator history "
+                 "(analysis/validator_calibration.md):\n")
+        L.append(_table(["group", "n", "judge pass", "mean overall"], rows))
 
     # ---------------- independence check across worker shards
     fulfil = {}
@@ -288,17 +430,38 @@ def build(cfg: Config, index: dict):
                      f"the judge's pass/fail matches the human call on {agree}/{len(rows)}.")
 
     # ---------------- worst
-    L.append("\n## 6. Lowest-scoring examples\n")
-    ranked = sorted(ds, key=lambda e: (passes(rubric.get(e["id"])), composite(rubric.get(e["id"])), e["id"]))
+    L.append("\n## 9. Lowest-scoring examples\n")
+    SEV = {"critical": 0, "major": 1, "minor": 2, "none": 3}
+    ranked = sorted(ds, key=lambda e: (passes(rubric.get(e["id"])),
+                                       SEV.get(((rubric.get(e["id"]) or {}).get("most_serious_issue") or {}).get("severity"), 4),
+                                       composite(rubric.get(e["id"])), e["id"]))
     rows = []
     for e in ranked[:8]:
         r = rubric.get(e["id"]) or {}
         fl = [f for f in FLAGS if (r.get("flags") or {}).get(f)]
         ck = [k for k, v in (r.get("checklist") or {}).items() if v is False]
-        rows.append([f"`{e['id']}`", SHORT[e["category"]], composite(r), r.get("overall"),
-                     ", ".join(fl + ck) or "-", (r.get("one_line_verdict") or "")[:140].replace("|", "/")])
-    L.append(_table(["id", "cat", "composite", "overall", "flags / failed checks", "judge verdict"], rows))
+        sev = (r.get("most_serious_issue") or {})
+        rows.append([f"`{e['id']}`", SHORT[e["category"]], sev.get("severity", "?"), composite(r), r.get("overall"),
+                     ", ".join(fl + ck) or "-", _clip(sev.get("description") or r.get("one_line_verdict"), 170)])
+    L.append(_table(["id", "cat", "severity", "composite", "overall", "flags / failed checks", "judge: most serious issue"], rows))
     metrics["worst_ids"] = [e["id"] for e in ranked[:8]]
+    # ---------------- v1.1 checks (the worst-3 fixes, implemented and run on the frozen data)
+    from . import audit_v11
+
+    silence_flagged = set(metrics.get("silence_audit", {}).get("examples_with_false_silence", []))
+    v11 = audit_v11.run(ds, index, blind, silence_flagged)
+    metrics["v1_1_checks"] = v11
+    L.append("\n## 10. The fixes, implemented and run against the shipped data\n")
+    L.append("Each fix proposed in the worst-3 analysis below exists as code (src/rtq/audit_v11.py) and was run on all 60 "
+             "shipped examples. It is reported, not enforced, so the v1 dataset and its evaluation stay as generated. A check "
+             "is useful if it fires on the examples the judge failed and stays quiet on the rest.\n")
+    rows = []
+    for name in ("branch_xref_consistency", "dissent_gate", "generic_fact", "silence_unverified"):
+        ids = sorted(i for i, h in v11.items() if name in h)
+        jf = [i for i in ids if not passes(rubric.get(i))]
+        rows.append([f"`{name}`", ", ".join(f"`{i}`" for i in ids) or "-", f"{len(jf)}/{len(ids)}"])
+    L.append(_table(["v1.1 check", "fires on", "of which the judge also failed"], rows))
+
     wp = cfg.root / "analysis" / "worst3.md"
     if wp.exists():
         L.append("\n" + wp.read_text().strip())

@@ -1,0 +1,14 @@
+{
+ "key": "89315714b92e13d7e238a0dbc48e510dc35f235822273815b1221e3be42855b9",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-A-006:main",
+ "temperature": 0.0,
+ "seed": 807997755,
+ "content": "{\"reasoning\": \"Part B, Part I, Clause 2.6 explicitly covers loan cancellation requests on EMI products supported by Facility Providers: the merchant must respond to Razorpay PA within seven working days, and if declining must provide proof of delivery and justification. Both parts of the question, the response window and what must accompany a decline, are answered directly, so a support note alone is not enough. No missing fact changes the answer and no judgment call is needed.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"high\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-15",
+ "fulfilled_at": "2026-11-26T22:51:58Z",
+ "latency_s": 0.0
+}

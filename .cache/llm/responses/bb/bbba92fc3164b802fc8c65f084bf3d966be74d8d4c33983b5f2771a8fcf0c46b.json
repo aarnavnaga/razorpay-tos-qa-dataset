@@ -1,0 +1,14 @@
+{
+ "key": "bbba92fc3164b802fc8c65f084bf3d966be74d8d4c33983b5f2771a8fcf0c46b",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-C-010:main",
+ "temperature": 0.0,
+ "seed": 19626926,
+ "content": "{\"reasoning\": \"Part II Clause 13 says Razorpay is bound to follow directions from the Sponsor Bank, NPCI or Destination Bank on fraudulent or suspicious transactions, and Clauses 8 and 15 push mandate cancellations and customer disputes about unauthorised debits away from Razorpay's responsibility. Nothing in the clauses gives the merchant a right to be heard, to submit mandate and debit history, or to have action paused before the mandate or money is affected; Clause 12 only obliges the merchant to hand over information when asked. The second half of the question therefore falls into a gap the Terms do not address, and no further fact fills it.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"silent\", \"confidence\": \"medium\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-12",
+ "fulfilled_at": "2026-11-26T22:51:57Z",
+ "latency_s": 0.0
+}

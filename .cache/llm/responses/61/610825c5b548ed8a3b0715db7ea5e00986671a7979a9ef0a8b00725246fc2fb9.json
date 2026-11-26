@@ -1,0 +1,14 @@
+{
+ "key": "610825c5b548ed8a3b0715db7ea5e00986671a7979a9ef0a8b00725246fc2fb9",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-A-011:main",
+ "temperature": 0.0,
+ "seed": 1716335830,
+ "content": "{\"reasoning\": \"Part B, Part II, Clause 10 says that if Razorpay settles e-mandate funds earlier than agreed, it has an absolute right to recover them forthwith if they are not received in the Escrow Account within three working days after the date they were supposed to be realized. The user states the early payout, a due date of 14 November and that the funds are still missing over a week later, which is beyond three working days. The clause answers yes directly and unconditionally with no missing fact.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"high\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-13",
+ "fulfilled_at": "2026-11-26T22:50:32Z",
+ "latency_s": 0.0
+}

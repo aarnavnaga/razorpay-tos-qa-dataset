@@ -1,0 +1,14 @@
+{
+ "key": "38cebd6d1aa95e796a35238574f8b03e39a4eb1bea0e9cb03ab3eb71b9372326",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-C-004:stability-rerun",
+ "temperature": 0.0,
+ "seed": 1021048020,
+ "content": "{\"reasoning\": \"The Terms prohibit 'gaming/gambling' (17(xiv), which lists lottery tickets, sports bets and online gambling memberships, but does not define the term) and real money online gaming 'as defined under the Promotion and Regulation of Online Gaming Act, 2025' (14.10), whose definition is not given in the clauses. Whether a skill-based paid quiz with merchandise prizes and no cash falls inside either boundary cannot be settled from the clauses shown; it turns on an external statute and an undefined term. Clause 14.8 only says disputes about goods or services are between the merchant and the customer, so it does not settle the permission question.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"external_reference\", \"confidence\": \"medium\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-02",
+ "fulfilled_at": "2026-11-26T22:50:38Z",
+ "latency_s": 0.0
+}

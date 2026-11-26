@@ -1,0 +1,14 @@
+{
+ "key": "8cc63d872bb97c5ac490b95842b9910e6a787ced41f58b38562148e11f29fbf5",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-B-005:main",
+ "temperature": 0.0,
+ "seed": 456183295,
+ "content": "{\"reasoning\": \"Part B, Part III, Clause 4 puts consent collection, explicit (not default or pre-ticked) consent, purpose disclosure and a de-register/delete-card option on the merchant 'except in the case of standard checkout', so who is on the hook turns on one fact the user did not state: whether the saved-card flow runs on Razorpay's standard checkout or on a custom/server-to-server integration. If custom, 4(a) and 4(d) make the merchant solely responsible for explicit consent and for offering card deletion, which answers the hotfix question; if standard checkout, those merchant obligations do not apply and the question becomes a Razorpay-side matter. Each value gives a different answer from the clauses, and the integration type is something engineering can look up.\", \"category\": \"B\", \"decisive_fact\": \"Whether the affected checkout is Razorpay's standard checkout or a custom/server-to-server integration where the merchant builds the saved-card consent and card-removal flow\", \"ambiguity_type\": null, \"confidence\": \"medium\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-01",
+ "fulfilled_at": "2026-11-26T22:49:49Z",
+ "latency_s": 0.0
+}

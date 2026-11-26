@@ -1,0 +1,14 @@
+{
+ "key": "b1e53d0d11b94e2096fe5d8d3cf0a1faeb5c20b09d4ac2ffac6ff121a15d7392",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-A-015:main",
+ "temperature": 0.0,
+ "seed": 2009289030,
+ "content": "{\"reasoning\": \"B.I.9.2 lets Razorpay at its sole discretion require a Reserve and communicate it by email, and B.I.9.1 defines the Reserve Schedule to include an email. B.I.9.2.2(ii)(a) then answers both parts directly: for a Fixed Reserve Razorpay withholds until the Reserve Corpus (here the Rs 8,00,000 target) is accumulated, at the rate in the Reserve Schedule or, if none is specified, 100% of each settlement; once the corpus is reached normal settlement resumes. So withholding the entire settlement is expressly permitted when no percentage is stated, and it stops when the corpus is reached, though the corpus must then be maintained while Services are enabled. No missing fact and no judgment call.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"high\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-02",
+ "fulfilled_at": "2026-11-26T22:51:46Z",
+ "latency_s": 0.0
+}

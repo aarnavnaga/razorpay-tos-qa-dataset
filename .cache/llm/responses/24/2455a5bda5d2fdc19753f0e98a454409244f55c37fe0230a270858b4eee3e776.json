@@ -1,0 +1,14 @@
+{
+ "key": "2455a5bda5d2fdc19753f0e98a454409244f55c37fe0230a270858b4eee3e776",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-A-001:main",
+ "temperature": 0.0,
+ "seed": 2136540055,
+ "content": "{\"reasoning\":\"Clause 3.4 of Part B, Part I states that Razorpay PA fees are always applicable and payable on each Transaction irrespective of whether the merchant has refunded it to the customer. The question is a full refund of a payment, and the clause covers refunds through normal channels or instant refund, so the answer is yes, the fee is still payable. No other fact changes this and no judgment call is needed.\",\"category\":\"A\",\"decisive_fact\":null,\"ambiguity_type\":null,\"confidence\":\"high\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-04",
+ "fulfilled_at": "2026-11-26T22:51:31Z",
+ "latency_s": 0.0
+}

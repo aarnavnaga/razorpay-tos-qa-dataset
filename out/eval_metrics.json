@@ -1,0 +1,196 @@
+{
+  "opening_diversity": 0.633,
+  "question_opening_diversity": 0.783,
+  "validator_fail_counts": {
+    "category_fit": 3,
+    "citations_from_context": 1
+  },
+  "pass_rate": 0.75,
+  "severity": {
+    "none": 7,
+    "major": 9,
+    "minor": 44
+  },
+  "blind_agreement": 0.75,
+  "corruption_detection": {
+    "near_swap": [
+      4,
+      4
+    ],
+    "wrong_citation": [
+      2,
+      2
+    ],
+    "fabricated_number": [
+      4,
+      4
+    ],
+    "scope_change": [
+      2,
+      3
+    ],
+    "vague_clarification": [
+      3,
+      3
+    ],
+    "double_question": [
+      3,
+      3
+    ],
+    "false_certainty": [
+      3,
+      3
+    ],
+    "manufactured_ambiguity": [
+      3,
+      3
+    ],
+    "outdated_numbering": [
+      3,
+      3
+    ],
+    "label_swap": [
+      3,
+      3
+    ]
+  },
+  "false_positive_baseline": {
+    "near_swap": "0/60",
+    "wrong_citation": "0/60",
+    "fabricated_number": "6/60",
+    "scope_change": "8/60",
+    "vague_clarification": "5/60",
+    "double_question": "7/60",
+    "false_certainty": "9/60",
+    "manufactured_ambiguity": "9/60",
+    "outdated_numbering": "0/60",
+    "label_swap": "7/60"
+  },
+  "stability": {
+    "n": 12,
+    "exact": {
+      "grounding": 0.6666666666666666,
+      "citation_precision": 0.6666666666666666,
+      "behavior_fit": 0.6666666666666666,
+      "question_realism": 0.9166666666666666,
+      "calibration": 0.6666666666666666
+    },
+    "within1": {
+      "grounding": 0.9166666666666666,
+      "citation_precision": 1.0,
+      "behavior_fit": 1.0,
+      "question_realism": 1.0,
+      "calibration": 1.0
+    },
+    "pass_agreement": 1.0,
+    "flag_agreement": 0.9166666666666666,
+    "blind_rerun_agreement": 1.0,
+    "overall_kappa_w": 0.845
+  },
+  "silence_audit": {
+    "claims": 99,
+    "verdicts": {
+      "partly": 71,
+      "addressed": 12,
+      "silent": 16
+    },
+    "examples_with_false_silence": [
+      "rtq-B-012",
+      "rtq-C-002",
+      "rtq-C-005",
+      "rtq-C-008",
+      "rtq-C-010",
+      "rtq-C-013",
+      "rtq-C-018",
+      "rtq-C-019"
+    ],
+    "unknown_clause_ids_cited_by_auditor": [],
+    "manual_review": {
+      "claims": {
+        "partial": 2,
+        "real": 5,
+        "auditor_error": 5
+      },
+      "examples": {
+        "partial": 1,
+        "real": 4,
+        "auditor_error": 3
+      },
+      "confirmed_examples": [
+        "rtq-B-012",
+        "rtq-C-005",
+        "rtq-C-010",
+        "rtq-C-018"
+      ]
+    }
+  },
+  "predictions_caught": {
+    "caught": 9,
+    "predicted": 10
+  },
+  "overall_by_generation_shard": {
+    "generate-13": 3,
+    "generate-14": 3,
+    "generate-11": 3.5,
+    "generate-05": 3.75,
+    "generate-09": 3.75,
+    "generate-04": 3.8,
+    "generate-06": 3.8,
+    "generate-00": 4,
+    "generate-03": 4,
+    "generate-12": 4,
+    "generate-07": 4.2,
+    "generate-08": 4.2,
+    "generate-10": 4.2,
+    "generate-01": 4.25,
+    "generate-02": 4.6
+  },
+  "worst_ids": [
+    "rtq-B-002",
+    "rtq-A-002",
+    "rtq-B-019",
+    "rtq-B-001",
+    "rtq-B-012",
+    "rtq-B-017",
+    "rtq-B-018",
+    "rtq-B-006"
+  ],
+  "v1_1_checks": {
+    "rtq-A-002": {
+      "dissent_gate": "generator dissented from label A and the blind judge says C"
+    },
+    "rtq-B-002": {
+      "branch_xref_consistency": "branch 1 relies on B.I.4.3, which is subject to B.I.4.2, but B.I.4.2 is presented as applying only in branch 2"
+    },
+    "rtq-B-006": {
+      "generic_fact": "a branch rests only on ['A.16.2'], a precedence clause that applies to any question"
+    },
+    "rtq-C-002": {
+      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
+    },
+    "rtq-C-005": {
+      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
+    },
+    "rtq-C-008": {
+      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
+    },
+    "rtq-B-012": {
+      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
+    },
+    "rtq-B-019": {
+      "generic_fact": "a branch rests only on ['A.16.2'], a precedence clause that applies to any question"
+    },
+    "rtq-C-010": {
+      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
+    },
+    "rtq-C-013": {
+      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
+    },
+    "rtq-C-018": {
+      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
+    },
+    "rtq-C-019": {
+      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
+    }
+  }
+}

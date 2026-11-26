@@ -1,0 +1,14 @@
+{
+ "key": "a3abb092dc2396919cbd997827737a6573daa365b5b89eb109e01fc0f13dc41b",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-A-008:main",
+ "temperature": 0.0,
+ "seed": 11878731,
+ "content": "{\"reasoning\": \"Clause 1.5 (Part B, Part I) says Razorpay PA deducts its fees plus applicable taxes from the Fee Credits per Transaction, and that if sufficient funds are not available in the Fee Credits it is entitled to deduct fees and taxes from the Transaction Amount; Fee Credits are what let the merchant receive full settlement without fee deduction. With the balance at zero, shorter settlements are the stated consequence, so the clauses answer the question directly with no missing fact or judgment call.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"high\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-08",
+ "fulfilled_at": "2026-11-26T22:51:47Z",
+ "latency_s": 0.0
+}

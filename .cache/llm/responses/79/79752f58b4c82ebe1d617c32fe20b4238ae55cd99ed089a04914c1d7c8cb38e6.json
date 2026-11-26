@@ -1,0 +1,14 @@
+{
+ "key": "79752f58b4c82ebe1d617c32fe20b4238ae55cd99ed089a04914c1d7c8cb38e6",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-C-020:main",
+ "temperature": 0.0,
+ "seed": 351286165,
+ "content": "{\"reasoning\": \"The runbooks are analyses based on information Razorpay disclosed, so they are deemed Confidential Information (A.DEF.confidential-information). The clauses require immediate notice (A.2.32(iii)) and cooperation 'in every reasonable way' to regain possession and prevent further use (A.2.32(iv)), but they set no deadline, say nothing about granting system access, and say nothing about who pays for a forensic investigation. The 24-hour deadline in A.12.3 covers Customer Data, not this kind of material, so the specific points the user asks about are not settled by the clauses.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"silent\", \"confidence\": \"medium\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-10",
+ "fulfilled_at": "2026-11-26T22:50:01Z",
+ "latency_s": 0.0
+}

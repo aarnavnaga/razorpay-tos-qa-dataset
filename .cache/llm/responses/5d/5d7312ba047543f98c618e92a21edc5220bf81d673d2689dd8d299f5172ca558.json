@@ -1,0 +1,14 @@
+{
+ "key": "5d7312ba047543f98c618e92a21edc5220bf81d673d2689dd8d299f5172ca558",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-B-014:main",
+ "temperature": 0.0,
+ "seed": 1402102131,
+ "content": "{\"reasoning\": \"The Reserve clauses treat the two reserve types differently on exactly the point asked. For a Fixed Reserve, Clause 9.2.2(ii)(b) says that if any amount is applied from the Reserve Corpus to chargebacks, Razorpay may resume withholding from subsequent settlement proceeds until the corpus is restored, so a second dip is possible. For a Rolling Reserve, there is no refill mechanism: a fixed percentage of each Transaction is withheld for the Hold Period and then released, and amounts applied to chargebacks are not topped up, though the percentage withholding continues and Clause 9.2.1(iii) keeps the merchant liable for any shortfall with Razorpay's set-off rights unaffected. The Reserve type is in the Reserve Schedule the user received, but the user has not said which type applies.\", \"category\": \"B\", \"decisive_fact\": \"Whether the reserve on the account is a Rolling Reserve or a Fixed Reserve, as stated in the Reserve Schedule (dashboard enablement flow, email or account manager).\", \"ambiguity_type\": null, \"confidence\": \"medium\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-15",
+ "fulfilled_at": "2026-11-26T22:52:31Z",
+ "latency_s": 0.0
+}

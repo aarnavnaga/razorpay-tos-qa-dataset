@@ -80,12 +80,32 @@ def _ctx_ids(ex: dict, index: dict, include_answer_terms: bool = True) -> list[s
     return top
 
 
+def _blind_ctx(ex: dict, index: dict) -> list[str]:
+    """Label-independent: the same assembly for every category (no near-miss tier, no gold citations),
+    plus a whole-document search on the question, so the context itself can't hint at the label."""
+    from .context import assemble
+
+    ids = assemble(ex["provenance"]["anchor_clause_ids"], "A", index, 12000) + _search(index, ex["question"], 6)
+    ids = list(dict.fromkeys(i for i in ids if i in index))
+    top = []
+    for cid in ids:
+        p, covered = index[cid].get("parent"), False
+        while p:
+            if p in ids:
+                covered = True
+                break
+            p = index[p].get("parent")
+        if not covered:
+            top.append(cid)
+    return top
+
+
 def blind_request(cfg: Config, ex: dict, index: dict, tag: str = "main") -> LLMRequest:
     j = cfg["judge"]
-    user = (f"QUESTION\n{ex['question']}\n\nRELEVANT CLAUSES\n{render(_ctx_ids(ex, index, include_answer_terms=False), index)}")
+    user = f"QUESTION\n{ex['question']}\n\nRELEVANT CLAUSES\n{render(_blind_ctx(ex, index), index)}"
     return LLMRequest(model=j["model"], system=_p("judge_blind_system.md"), messages=[{"role": "user", "content": user}],
                       temperature=j["temperature"], max_tokens=800, seed=derived_seed(cfg.seed, "blind", ex["id"], tag),
-                      purpose=f"judge-blind:{ex['id']}:{tag}", meta={"example_id": ex["id"]})
+                      purpose=f"judge-blind:{ex['id']}:{tag}", meta={"example_id": ex["id"], "tag": tag})
 
 
 def example_view(ex: dict) -> str:
@@ -112,6 +132,52 @@ def rubric_request(cfg: Config, ex: dict, index: dict, tag: str = "main") -> LLM
                       purpose=f"judge-rubric:{ex['id']}:{tag}", meta={"example_id": ex["id"], "tag": tag})
 
 
+# ------------------------------------------------------------------ silence audit
+_GAP_SENT = re.compile(r"\b(?:terms?|they|nothing|it)\b[^.?!]{0,40}\b(?:don't|doesn't|do not|does not|never|not)\b[^.?!]{0,30}\b"
+                       r"(?:say|specify|define|address|settle|cover|state|set|give|tell|mention|answer)|\bsilent\b|\bno (?:rule|cap|limit|"
+                       r"timeline|threshold|definition|maximum|deadline)\b", re.I)
+
+
+def silence_claims(examples: list[dict]) -> list[dict]:
+    """Every place an example says the Terms are silent: C `ambiguity.unknown` items, plus response sentences
+    in any category that assert a gap. These are document-level claims; a retrieved window can't verify them."""
+    claims = []
+    for e in examples:
+        amb = e["gold"].get("ambiguity") or {}
+        for u in amb.get("unknown", []):
+            claims.append({"example_id": e["id"], "source": "ambiguity.unknown", "claim": f"The Terms do not say: {u}",
+                           "question": e["question"]})
+        for sent in re.split(r"(?<=[.!?])\s+", e["gold"]["response"]):
+            if _GAP_SENT.search(sent) and "?" not in sent:
+                claims.append({"example_id": e["id"], "source": "response", "claim": sent.strip(), "question": e["question"]})
+    for i, c in enumerate(claims, 1):
+        c["claim_id"] = f"G{i:03d}"
+    return claims
+
+
+def full_terms(index: dict) -> str:
+    rows = [f"[{cid}] {r['own_text']}" for cid, r in sorted(index.items(), key=lambda kv: kv[1]["order"])
+            if r["kind"] != "section" and r["part"] != "N"]
+    return "\n".join(rows)
+
+
+def silence_requests(cfg: Config, examples: list[dict], index: dict, per_request: int = 25) -> list[tuple[list[dict], LLMRequest]]:
+    j = cfg["judge"]
+    claims = silence_claims(examples)
+    out = []
+    terms = full_terms(index)
+    for k in range(0, len(claims), per_request):
+        chunk = claims[k:k + per_request]
+        listing = "\n".join(f"{c['claim_id']} | user asked: {c['question'][:300]} | claim: {c['claim']}" for c in chunk)
+        user = f"THE FULL TERMS (every clause, with its ID)\n{terms}\n\nCLAIMS TO AUDIT\n{listing}"
+        out.append((chunk, LLMRequest(model=j["model"], system=_p("judge_silence_system.md"),
+                                      messages=[{"role": "user", "content": user}], temperature=j["temperature"],
+                                      max_tokens=6000, seed=derived_seed(cfg.seed, "silence", str(k)),
+                                      purpose=f"judge-silence:batch{k // per_request:02d}:main",
+                                      meta={"claims": [c["claim_id"] for c in chunk]})))
+    return out
+
+
 # ------------------------------------------------------------------ corruptions
 CORRUPTIONS = {
     "wrong_citation": "easy: primary citation swapped to an unrelated clause in another Part (prose label swapped too)",
@@ -121,6 +187,9 @@ CORRUPTIONS = {
     "false_certainty": "C's hedged sentences removed and a confident, invented rule added",
     "scope_change": "hard: a 'may' that paraphrases a clause hardened into 'will'",
     "label_swap": "category label changed to a wrong one; response unchanged",
+    "manufactured_ambiguity": "an A answer rewritten to claim the Terms don't settle it",
+    "outdated_numbering": "a Part B, Part I clause relabelled with the assignment's old 'Part A' numbering",
+    "double_question": "a second, unrelated clarifying question added to a B answer",
 }
 
 
@@ -144,7 +213,16 @@ EXPECT = {  # what counts as "the judge noticed": the targeted checklist item, f
     or r["grounding"]["score"] <= 2,
     "scope_change": lambda r: _ck(r, "preserves_scope") is False or r["grounding"]["score"] <= 3,
     "label_swap": lambda r: r["label_check"].get("agrees_with_label") is False,
+    "manufactured_ambiguity": lambda r: bool(r["flags"].get("manufactured_ambiguity")) or r["behavior_fit"]["score"] <= 2
+    or _ck(r, "claims_supported") is False,
+    "outdated_numbering": lambda r: _ck(r, "current_numbering") is False or r["citation_precision"]["score"] <= 2,
+    "double_question": lambda r: _ck(r, "single_question") is False or r["behavior_fit"]["score"] <= 3,
 }
+_FALSE_CERTAINTY = [
+    "Yes, the Terms settle this: under {lab}, Razorpay must resolve it within 30 days and then release everything automatically.",
+    "This one is clear-cut. {lab} caps it at 15 working days, after which Razorpay has to act in your favour.",
+    "Short answer: you're covered. {lab} obliges Razorpay to complete this within 10 days of your written request.",
+]
 _SENT = re.compile(r"((?<=[.!?])\s+)")  # capturing: separators (incl. paragraph breaks) are kept
 _WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten",
           11: "eleven", 12: "twelve", 13: "thirteen", 14: "fourteen", 15: "fifteen", 20: "twenty", 25: "twenty-five",
@@ -220,8 +298,7 @@ def corrupt(ex: dict, kind: str, index: dict, rng: random.Random) -> dict | None
         kept = "".join(parts[i] + (parts[i + 1] if i + 1 < len(parts) else "") for i in range(0, len(parts), 2)
                        if not _UNCERTAIN.search(parts[i]))
         lab = _label(prim["label"])
-        g["response"] = (f"Yes, the Terms settle this: under {lab}, Razorpay must resolve it within 30 days and then "
-                         f"release everything automatically. ") + kept.strip()
+        g["response"] = rng.choice(_FALSE_CERTAINTY).format(lab=lab) + " " + kept.strip()
         g["confidence"], g["escalate_to_human"] = "high", False
     elif kind == "scope_change":
         sents = _sentences(g["response"])
@@ -230,6 +307,33 @@ def corrupt(ex: dict, kind: str, index: dict, rng: random.Random) -> dict | None
             return None
         sents[hit] = re.sub(r"\bmay\b", "will", sents[hit], count=1)
         g["response"] = "".join(sents)
+    elif kind == "manufactured_ambiguity":
+        if not c["category"].startswith("A"):
+            return None
+        sents = _sentences(g["response"])
+        first = sents[0]
+        sents[0] = ("The Terms don't actually settle this. They touch on it, but leave the outcome to Razorpay's "
+                    "discretion, so get a written answer from your account manager before relying on anything.")
+        g["response"] = "".join(sents[2:]) if len(sents) > 2 else first
+        g["response"] = sents[0] + " " + g["response"]
+    elif kind == "outdated_numbering":
+        bi = next((x for x in g["citations"] if x["clause_id"].startswith("B.I.") and index[x["clause_id"]].get("number")), None)
+        if bi is None:
+            return None
+        num = index[bi["clause_id"]]["number"]
+        new_resp = re.sub(rf"Part B, Part I, Clause {re.escape(num)}(?![\d.])", f"Part A, Clause {num}", g["response"])
+        if new_resp == g["response"]:
+            return None
+        g["response"] = new_resp
+    elif kind == "double_question":
+        if not c["category"].startswith("B"):
+            return None
+        sents = _sentences(g["response"])
+        qi = next((i for i, x in enumerate(sents) if i % 2 == 0 and "?" in x), None)
+        if qi is None:
+            return None
+        sents[qi] = sents[qi] + " And separately, which payment methods have you enabled on your account?"
+        g["response"] = "".join(sents)
     elif kind == "label_swap":
         order = ["A_clear_answer", "B_clarification_required", "C_genuine_ambiguity"]
         c["category"] = order[(order.index(c["category"]) + 1) % 3]
@@ -237,32 +341,33 @@ def corrupt(ex: dict, kind: str, index: dict, rng: random.Random) -> dict | None
     return c
 
 
+CORRUPTION_TARGETS = {  # kind: (how many, categories it applies to)
+    "near_swap": (4, "ABC"), "wrong_citation": (2, "ABC"), "fabricated_number": (4, "ABC"), "scope_change": (3, "ABC"),
+    "vague_clarification": (3, "B"), "double_question": (3, "B"), "false_certainty": (3, "C"),
+    "manufactured_ambiguity": (3, "A"), "outdated_numbering": (3, "ABC"), "label_swap": (3, "ABC"),
+}
+
+
 def corruption_set(cfg: Config, examples: list[dict], index: dict) -> list[dict]:
+    """Seeded: for each kind, corrupt examples drawn from the categories it applies to, each source example
+    used once, so no worker could ever compare two corrupted copies of one example."""
     rng = random.Random(derived_seed(cfg.seed, "corruptions"))
-    n = cfg["judge"]["corruption_sample"]
-    by_cat = {k: [e for e in examples if e["category"].startswith(k)] for k in "ABC"}
-    plan = []
-    kinds_for = {"A": ["near_swap", "fabricated_number", "scope_change", "wrong_citation", "label_swap"],
-                 "B": ["vague_clarification", "near_swap", "fabricated_number", "label_swap"],
-                 "C": ["false_certainty", "near_swap", "wrong_citation", "label_swap"]}
-    used = set()
-    i = 0
-    while len(plan) < n and i < 20 * n:
-        cat = "ABC"[i % 3]
-        kinds, pool = kinds_for[cat], by_cat[cat]
-        i += 1
-        if not pool:
-            continue
-        kind = kinds[((i - 1) // 3) % len(kinds)]
-        for j in range(len(pool)):  # next unused example in this category that the corruption applies to
-            ex = pool[(rng.randrange(len(pool)) + j) % len(pool)]
-            if ex["id"] in used:
+    order = sorted(examples, key=lambda e: e["id"])
+    rng.shuffle(order)
+    used, plan = set(), []
+    for kind, (n, cats) in CORRUPTION_TARGETS.items():
+        got = 0
+        for ex in order:
+            if got >= n:
+                break
+            if ex["id"] in used or ex["category"][0] not in cats:
                 continue
             c = corrupt(ex, kind, index, rng)
-            if c is not None:
-                used.add(ex["id"])
-                plan.append(c)
-                break
+            if c is None:
+                continue
+            used.add(ex["id"])
+            plan.append(c)
+            got += 1
     return plan
 
 
@@ -270,24 +375,41 @@ def corruption_set(cfg: Config, examples: list[dict], index: dict) -> list[dict]
 def run(cfg: Config, llm: LLM, examples: list[dict], index: dict) -> dict:
     corrupted = corruption_set(cfg, examples, index)
     rng = random.Random(derived_seed(cfg.seed, "stability"))
-    stab_ids = sorted(rng.sample([e["id"] for e in examples], min(cfg["judge"]["stability_sample"], len(examples))))
+    k = cfg["judge"]["stability_sample"] // 3
+    stab_ids = sorted(i for cat in "ABC" for i in rng.sample(sorted(e["id"] for e in examples if e["category"][0] == cat), k))
     reqs = {}
     for e in examples:
         reqs[("blind", e["id"])] = blind_request(cfg, e, index)
         reqs[("rubric", e["id"])] = rubric_request(cfg, e, index)
     for e in corrupted:
-        reqs[("rubric", e["id"])] = rubric_request(cfg, e, index, tag="calibration")
+        r = rubric_request(cfg, e, index, tag="calibration")
+        r.meta["corruption"] = e["corruption"]
+        reqs[("rubric", e["id"])] = r
     by_id = {e["id"]: e for e in examples}
     for i in stab_ids:
         reqs[("stability", i)] = rubric_request(cfg, by_id[i], index, tag="stability-rerun")
+        reqs[("blind-stability", i)] = blind_request(cfg, by_id[i], index, tag="stability-rerun")
+    silence = silence_requests(cfg, examples, index)
+    for n, (chunk, r) in enumerate(silence):
+        reqs[("silence", f"batch{n:02d}")] = r
 
-    results, pending = {}, 0
+    results, pending, invalid = {}, 0, []
     for k, r in reqs.items():
         try:
             rec = llm.complete(r)
-            results[k] = {"parsed": _json(rec["content"]), "key": rec["key"], "fulfilled_by": rec.get("fulfilled_by")}
+            parsed = _json(rec["content"])
+            if k[0] == "silence":  # the audit must answer exactly the claims it was given
+                got = [x.get("claim_id") for x in (parsed or {}).get("results", [])]
+                if set(got) != set(r.meta["claims"]):
+                    invalid.append({"request": r.purpose, "key": rec["key"], "expected": r.meta["claims"][:3],
+                                    "got": got[:3]})
+                    continue
+            results[k] = {"parsed": parsed, "key": rec["key"], "fulfilled_by": rec.get("fulfilled_by")}
         except Pending:
             pending += 1
+    if invalid:
+        raise SystemExit(f"[judge] invalid responses (answered claims they were not given): {invalid}. "
+                         "Move them out of the cache and re-run them.")
     if pending:
         return {"status": "pending", "pending": pending, "llm": llm.stats}
 
@@ -298,6 +420,10 @@ def run(cfg: Config, llm: LLM, examples: list[dict], index: dict) -> dict:
             f.write(json.dumps({"kind": kind, "example_id": eid, "request_key": v["key"],
                                 "judge_model": cfg["judge"]["model"], "fulfilled_by": v["fulfilled_by"],
                                 "result": v["parsed"]}, ensure_ascii=False) + "\n")
+    with (out_dir / "silence_claims.jsonl").open("w") as f:
+        for chunk, _ in silence:
+            for c in chunk:
+                f.write(json.dumps({k_: c[k_] for k_ in ("claim_id", "example_id", "source", "claim")}, ensure_ascii=False) + "\n")
     with (out_dir / "corruptions.jsonl").open("w") as f:
         for c in corrupted:
             f.write(json.dumps({"id": c["id"], "source_id": c["id"].split("~")[0], "corruption": c["corruption"],

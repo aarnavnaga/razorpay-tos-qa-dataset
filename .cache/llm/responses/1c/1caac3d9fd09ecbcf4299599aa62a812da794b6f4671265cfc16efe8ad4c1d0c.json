@@ -1,0 +1,14 @@
+{
+ "key": "1caac3d9fd09ecbcf4299599aa62a812da794b6f4671265cfc16efe8ad4c1d0c",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-A-005:main",
+ "temperature": 0.0,
+ "seed": 1624573600,
+ "content": "{\"reasoning\": \"Part A, Clause 3.3 says any dispute over an invoice must be communicated by notice no later than ten days from the invoice date, failing which the invoice is deemed accepted. The invoice is three weeks old, so the stated window has passed on the facts given; no missing fact changes this. The clause does still say Razorpay PA will use good faith efforts to reconcile reasonably disputed amounts for disputed invoices, but the deemed-acceptance rule gives a direct answer.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"medium\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-13",
+ "fulfilled_at": "2026-11-26T22:50:30Z",
+ "latency_s": 0.0
+}

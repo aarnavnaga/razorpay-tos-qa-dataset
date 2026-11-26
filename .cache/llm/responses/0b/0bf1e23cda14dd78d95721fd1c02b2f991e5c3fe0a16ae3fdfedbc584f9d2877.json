@@ -1,0 +1,14 @@
+{
+ "key": "0bf1e23cda14dd78d95721fd1c02b2f991e5c3fe0a16ae3fdfedbc584f9d2877",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-C-013:main",
+ "temperature": 0.0,
+ "seed": 532376455,
+ "content": "{\"reasoning\": \"A.8.1 makes the merchant indemnify Razorpay PA against claims, losses and reasonable attorneys' fees, including 'any claim brought by a third party in relation to the goods and/or services sold by You', so a buyer's claim about a fake phone sold through the marketplace is within scope. But no clause in the set says anything about whether Razorpay must give notice, whether the merchant can control or participate in the defence, or whether Razorpay may settle unilaterally and then bill the merchant. The indemnity wording is broad and the procedure is not addressed at all, so the second half of the question (notice and a say in the defence) cannot be answered from the Terms.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"silent\", \"confidence\": \"high\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-02",
+ "fulfilled_at": "2026-11-26T22:51:39Z",
+ "latency_s": 0.0
+}

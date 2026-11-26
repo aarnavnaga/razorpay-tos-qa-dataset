@@ -1,0 +1,14 @@
+{
+ "key": "31ba8a0aa4daf35bf179460703d6acf24eb9c3e3817cb80961424a84339d08e0",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-C-006:stability-rerun",
+ "temperature": 0.0,
+ "seed": 1013476005,
+ "content": "{\"reasoning\": \"Clause 2.33 confirms that Razorpay PA may record and analyze customers' checkout interactions (clicks, scrolls, form-field interactions and timings) to diagnose friction and give the merchant insights, so the tracking the AM described is covered. But no clause says who must notify end customers of this tracking or whether the merchant's privacy notice must list it. Clause 4.1 only records the merchant's own consent to Razorpay's use of its information under Razorpay's Privacy Policy, 2.5 concerns offers and personalization, and the other clauses are about confidentiality and monitoring, so the allocation of the disclosure duty is left open.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"silent\", \"confidence\": \"medium\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-01",
+ "fulfilled_at": "2026-11-26T22:50:11Z",
+ "latency_s": 0.0
+}

@@ -39,7 +39,12 @@ def make_shards(batch_dir: Path, out_root: Path, prefix: str, size: int, per_cat
     def fits(shard, r):
         if len(shard) >= size:
             return False
+        if r["purpose"].startswith("judge-silence") or any(x["purpose"].startswith("judge-silence") for x in shard):
+            return False  # whole-document audits are large: one per worker
         m = r.get("meta", {})
+        kind = m.get("corruption")
+        if kind and any(x.get("meta", {}).get("corruption") == kind for x in shard):
+            return False  # at most one corruption of a kind per worker
         base = _base_example(m)
         if base and any(_base_example(x.get("meta", {})) == base for x in shard):
             return False
@@ -51,6 +56,10 @@ def make_shards(batch_dir: Path, out_root: Path, prefix: str, size: int, per_cat
             return False
         return True
 
+    import random as _random
+
+    rng = _random.Random(len(reqs))
+    rng.shuffle(reqs)  # mix originals, corruptions and re-runs; order within a shard carries no signal
     for r in reqs:
         target = next((s for s in shards if fits(s, r)), None)
         if target is None:

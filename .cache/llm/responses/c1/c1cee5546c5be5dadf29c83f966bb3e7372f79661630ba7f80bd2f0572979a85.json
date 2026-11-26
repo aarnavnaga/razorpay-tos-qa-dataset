@@ -1,0 +1,14 @@
+{
+ "key": "c1cee5546c5be5dadf29c83f966bb3e7372f79661630ba7f80bd2f0572979a85",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-B-013:stability-rerun",
+ "temperature": 0.0,
+ "seed": 444705809,
+ "content": "{\"reasoning\": \"A.9.3 says that if the merchant fails to comply with its obligations towards the Card Networks, Razorpay PA may suspend settlement or suspend or terminate the Services forthwith, and that the merchant must forthwith reimburse any fines, penalties or other amounts levied or demanded by a card network because of its non-compliance with the Card Payment Network Rules. A.9.2 makes the merchant responsible for compliance with all network requirements, and the definition ties the rules to whatever the networks publish. So the clauses answer both parts of the question (what Razorpay can do, and what the merchant would owe) explicitly, with no missing fact: the money obligation arises only if a network actually levies or demands amounts. The only judgment is whether a flagged requirement counts as non-compliance, which the clauses frame as the trigger rather than as an open question.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"medium\"}",
+ "created_at": "2026-11-26T22:54:01Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg-02",
+ "fulfilled_at": "2026-11-26T22:51:44Z",
+ "latency_s": 0.0
+}
