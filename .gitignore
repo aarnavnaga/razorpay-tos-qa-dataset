@@ -1,0 +1,11 @@
+# Third-party text: Razorpay's Terms are fetched locally, never committed.
+data/snapshot/terms_annotated.html
+data/derived/
+runs/
+# LLM request bodies embed clause text; only response-side cache entries are committed.
+.cache/llm/requests/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+.DS_Store

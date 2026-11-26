@@ -1,0 +1,9 @@
+{
+  "url": "https://razorpay.com/terms/",
+  "fetched_at_utc": "2026-11-26T00:52:40.615Z",
+  "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/6.28899.6 Chrome/156.0.8078.100 Safari/537.36",
+  "banner_effective": "Effective January 01, 2026",
+  "annotated_html_sha256": "915f210314c7c4c3bfe4a89c059d6f9586154639cef288196f9b6b0401ead2d3",
+  "annotation": "data-m = browser-rendered list marker computed from CSS counters; data-style = list-style-type",
+  "clean_html_sha256_unannotated": "316f623598ebb91a9ab012784c53ecba30d410f889f115d09f3dc7ac36faf24c"
+}
