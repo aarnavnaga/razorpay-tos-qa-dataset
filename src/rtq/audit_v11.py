@@ -1,11 +1,14 @@
 """v1.1 checks: the fixes proposed in the worst-3 analysis, implemented and run against the shipped
 (frozen) dataset. They are reported, not enforced, so the v1 dataset and its evaluation stay exactly as
-generated. Each check is deterministic, except `dissent_gate`, which reads the judge's blind call.
+generated. They were written after reading the worst examples, so a hit on those is a regression test; where
+else a check fires is what says whether it generalises. `blind_disagrees` and `silence_unverified` read judge
+outputs (the blind call and the silence audit); the other two are deterministic.
 
 - branch_xref_consistency: a B branch cites a clause that is "subject to" another clause, while that other
   clause is presented as applying only in a different branch (rtq-B-002: 4.3 is "Subject to clause 4.2").
-- dissent_gate: the generator refused the label (recorded dissent) AND the blind judge disagrees with the
-  label, so the example should be relabelled or dropped, not shipped (rtq-A-002).
+- blind_disagrees: the blind judge, which sees only the question and the clauses, picks a different category
+  than the label. The rubric judge passed two confident wrong A answers that this catches (rtq-A-009, rtq-A-018);
+  as a gate it sends the example to review instead of shipping it.
 - generic_fact: a B example whose decisive fact is one you could ask about almost any question: a branch
   rests only on a precedence/override clause, or the fact is "is there a separate signed agreement" (rtq-B-019).
 - silence_unverified: a "the Terms don't say" claim that the full-document audit found addressed elsewhere
@@ -40,11 +43,10 @@ def branch_xref_consistency(ex: dict, index: dict) -> str | None:
     return None
 
 
-def dissent_gate(ex: dict, blind_call: str | None) -> str | None:
-    if "Generator dissent" not in (ex.get("notes") or ""):
-        return None
+def blind_disagrees(ex: dict, blind_call: str | None) -> str | None:
     if blind_call and blind_call != ex["category"][0]:
-        return f"generator dissented from label {ex['category'][0]} and the blind judge says {blind_call}"
+        extra = " (the generator also dissented)" if "Generator dissent" in (ex.get("notes") or "") else ""
+        return f"labelled {ex['category'][0]}, blind judge says {blind_call}{extra}"
     return None
 
 
@@ -65,7 +67,7 @@ def run(examples: list[dict], index: dict, blind: dict, silence_flagged: set[str
     for e in examples:
         hits = {}
         for name, fn in (("branch_xref_consistency", lambda: branch_xref_consistency(e, index)),
-                         ("dissent_gate", lambda: dissent_gate(e, (blind.get(e["id"]) or {}).get("category"))),
+                         ("blind_disagrees", lambda: blind_disagrees(e, (blind.get(e["id"]) or {}).get("category"))),
                          ("generic_fact", lambda: generic_fact(e))):
             msg = fn()
             if msg:

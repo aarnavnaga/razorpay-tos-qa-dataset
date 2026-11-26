@@ -28,8 +28,8 @@ def test_generic_fact():
     assert audit_v11.generic_fact(_b([["X.2.1"], ["X.4.2"]])) is None
 
 
-def test_dissent_gate():
+def test_blind_disagrees():
     ex = {"category": "A_clear_answer", "notes": "Generator dissent on the label before the repair turn: ...", "gold": {}}
-    assert audit_v11.dissent_gate(ex, "C")
-    assert audit_v11.dissent_gate(ex, "A") is None
-    assert audit_v11.dissent_gate({**ex, "notes": None}, "C") is None
+    assert "dissented" in audit_v11.blind_disagrees(ex, "C")
+    assert audit_v11.blind_disagrees(ex, "A") is None
+    assert audit_v11.blind_disagrees({**ex, "notes": None}, "B") == "labelled A, blind judge says B"

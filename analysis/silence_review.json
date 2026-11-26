@@ -1,5 +1,5 @@
 {
-  "_about": "Manual check of every claim the silence auditor marked 'addressed' (12 claims across 8 examples). Each verdict was made by reading the cited clause text against the example's full response. real = the example claims a gap the Terms fill; partial = the Terms speak to part of it; auditor_error = the example is right (often it already discusses the clause the auditor cites).",
+  "_about": "Clause-text check, by the building agent (Claude), of every verdict where the silence auditor said a claimed gap is 'addressed' elsewhere: 12 claims across 8 examples from the v1 gap pattern, plus 1 from the v1.1 pattern. Each verdict comes from reading the cited clause text against the example's full response. real = the example claims a gap the Terms fill; partial = the Terms speak to part of it; auditor_error = the example is right (often it already discusses the clause the auditor cites). The 71+7 'partly' verdicts were not reviewed.",
   "G007": {
     "example": "rtq-C-002",
     "verdict": "partial",
@@ -59,5 +59,10 @@
     "example": "rtq-C-019",
     "verdict": "auditor_error",
     "note": "The auditor's own note says the claim is accurate."
+  },
+  "G101": {
+    "example": "rtq-B-002",
+    "verdict": "auditor_error",
+    "note": "The sentence is about the RBI dispute process that Clause 4.2 names; the Terms name the notifications but do not set out the process, so the claim is right. (Found by the v1.1 gap pattern.)"
   }
 }

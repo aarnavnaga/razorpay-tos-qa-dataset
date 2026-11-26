@@ -15,22 +15,26 @@ questions about **Razorpay's Payments: Terms and Conditions** (effective 1 Janua
 
 ## Verdict
 
-A and C are in good shape; B is the weak category. The judge passes 19/20 A, 15/20 C and 11/20 B, and the blind
-judge confirms every C label but only 9 of 20 B labels: most failing B examples ask for a fact that doesn't change
-the answer. The second failure mode is false silence, where an answer says the Terms don't cover something another
-Part does. The dataset is frozen as generated (no hand edits), so these numbers measure the pipeline.
+C is the most reliable label, A answers usually pass, and B is the weak category. The judge passes 19/20 A, 15/20
+C and 11/20 B; the blind judge confirms every C label but only 9 of 20 B labels, because most failing B examples
+ask for a fact that doesn't change the answer. Two failure modes cut across categories: two confident A answers
+that the rubric judge passed are wrong (the blind pass caught both), and some answers say the Terms are silent
+on something another Part covers. By the strictest bar (judge pass, blind agreement, no defect confirmed against
+the clause text) 34/60 are clean: A 16, B 6, C 12. The dataset is frozen as generated, so these numbers measure
+the pipeline, not hand edits.
 
 | | |
 |---|---|
 | examples | 60 (20 A, 20 B, 20 C); all 7 of the brief's questions shipped, one re-labelled C -> A because the Terms changed |
 | judge pass (every dimension >= 4, no flag, no failed checklist item) | **45/60**: A 19/20, B 11/20, C 15/20 |
-| blind A/B/C call (judge sees only the question and clauses) | **45/60**: A 16/20, B 9/20, C 20/20 |
-| why the judge can be trusted | caught 30/31 injected defects (2-4 per type, each beside its false-positive rate on clean data); same pass/fail on 12/12 re-judged examples; flagged 9/10 defects that two reviewers committed before it ran (about 3 expected by chance) |
-| "the Terms don't say" claims | 99 checked against the full Terms: 12 marked addressed elsewhere; on manual review, 4 examples have a real false gap |
+| blind A/B/C call (the judge sees only the question and clauses) | **45/60**: A 16/20, B 9/20, C 20/20 |
+| how far to trust the judge | caught 30/31 injected defects (28/31 where the clean original didn't already trip the check; 2-4 per type); same pass/fail and blind call on 12/12 re-judged examples, scores within 1 point on 92-100% per dimension but exact on only 67% for four of five; flagged 9/10 defects two reviewers committed before it ran (about 3 by chance); passed 5 of the 10 defects confirmed against the clause text |
+| "the Terms don't say" claims | 107 checked against the full Terms: 13 marked addressed elsewhere; read against the clause text, 4 examples have a real false gap and 2 a partial one |
 
-The three worst examples, their pipeline stage, cause and the check that catches each are in
-[`analysis/worst3.md`](analysis/worst3.md); the deterministic checks are implemented (`src/rtq/audit_v11.py`) and
-run on the shipped data (eval summary, section 10).
+The three worst examples, with pipeline stage, cause and the check that catches each, are in
+[`analysis/worst3.md`](analysis/worst3.md). Those checks are implemented in `src/rtq/audit_v11.py` and run on the
+shipped data (eval summary, section 10); they were written from the worst examples, so they are regression
+tests first. The clause-text reviews in `analysis/` were done by the building agent, not a human.
 
 ## The brief's seed questions against today's Terms
 
@@ -47,7 +51,7 @@ The brief warned the Terms had changed. They had, enough to move one seed to a d
 
 The brief's third CTO question ("let users collect payments via our platform") is included as a B seed. The blind
 judge called A2, B2 and the CTO question C. For A2 the generator had raised the same objection and was overruled by
-the fixed label (worst example #2); B2 is worst example #1.
+the fixed label; B2 is worst example #3.
 
 ## What an example looks like
 
@@ -75,7 +79,7 @@ python -m rtq ingest          # parse into 560 clauses; verify against data/snap
 python -m pytest -q           # 27 tests (2 need the snapshot): parser rules, validators, v1.1 checks, backends, snapshot JS
 
 # Rebuild the shipped plan, dataset and judgments byte-for-byte from the committed response cache (no API key;
-# verified from a fresh clone):
+# verified from a fresh clone plus the snapshot):
 python -m rtq plan
 python -m rtq generate --backend replay
 python -m rtq judge --backend replay
@@ -86,7 +90,8 @@ export ANTHROPIC_API_KEY=...
 python -m rtq generate --backend anthropic && python -m rtq judge --backend anthropic && python -m rtq report
 ```
 
-Replay needs the Terms page unchanged since the pinned capture (26 November 2026). If Razorpay has edited it,
+Replay, and `report`, need the parsed clauses, so run `snapshot` and `ingest` first; byte-for-byte replay also
+needs the Terms page unchanged since the pinned capture (26 November 2026). If Razorpay has edited it,
 `ingest` stops and writes `out/drift_report.json` listing the changed clauses; `--allow-drift` continues, and
 every example whose cited clause changed is detectable through its per-citation `clause_sha256`. The live
 `anthropic` backend is tested against a stub client and the `openai` backend is untested; the shipped run used
@@ -101,7 +106,7 @@ the batch backend described below.
 | ingest, signals, near misses | yes | pure functions of the snapshot |
 | plan | yes, seeded | `random.Random(seed)` for score jitter; persona and style rotation seeded by `sha256(seed:persona:cat)` and `sha256(seed:style:cat)` |
 | generation, judging | **no** (LLM) | made reproducible by a content-addressed cache: key = sha256(model, system, messages, temperature, max_tokens, seed); `--backend replay` rebuilds outputs byte-for-byte |
-| validators, dedup, corruptions, v1.1 checks, report | yes | corruptions and the stability sample are seeded by `sha256(seed:corruptions)` / `sha256(seed:stability)`; the v1.1 `dissent_gate` reads the cached blind call |
+| validators, dedup, corruptions, v1.1 checks, report | yes | corruptions and the stability sample are seeded by `sha256(seed:corruptions)` / `sha256(seed:stability)`; the v1.1 `blind_disagrees` and `silence_unverified` checks read cached judge outputs |
 | batch sharding (which requests share a worker) | yes | seeded shuffle under shard constraints; it changes who answered, never a cache key |
 
 Global seed: `20261125` (`config/pipeline.yaml`). Per-request seeds: `sha256(seed:generate:slot:anchors:attempt)`,
@@ -115,7 +120,7 @@ reproducibility comes from the cache, not from sampling settings.
 The build environment had no API key, so the shipped run used `--backend batch`: the pipeline wrote each LLM
 request to a file (also exportable as Anthropic Message Batches JSONL: `python -m rtq batch-export`), and fresh
 Claude agents answered them, **Claude Opus 5.5** as the generator (64 calls) and **Claude Sonnet 5.5** as the judge
-(179 calls). Workers saw only opaque `system` + `messages` files under a fixed contract
+(180 calls). Workers saw only opaque `system` + `messages` files under a fixed contract
 ([`scripts/WORKER_PROMPT.md`](scripts/WORKER_PROMPT.md)). Every call is in `out/llm_manifest_*.jsonl` with
 `sampling_enforced: false`: temperature and seed were requested, not applied, and requests in one shard (about 5)
 share an agent's context. Judge outputs are checked before use: one silence-audit worker answered the wrong claim
@@ -131,7 +136,7 @@ razorpay.com/terms ──snapshot──> annotated HTML (CSS-rendered clause mar
                        └─validate──> 14 deterministic checks ──fail──> 1 repair turn         [deterministic]
                             │                              └─"anchor can't support it"─> fallback anchor
                             └─dedup + reserves ──> out/dataset.jsonl
-                                 └─judge──> blind A/B/C, rubric + checklist, silence audit, corruptions, stability  [LLM, 179 calls]
+                                 └─judge──> blind A/B/C, rubric + checklist, silence audit, corruptions, stability  [LLM, 180 calls]
                                       └─report──> out/eval_summary.md                       [deterministic]
 ```
 
@@ -170,7 +175,7 @@ on this data, before any repair call ([`analysis/validator_calibration.md`](anal
 - a **rubric** pass: five 1-5 dimensions with anchored descriptions and reasoning written before each score, a
   yes/no checklist per category, hard flags, the most serious issue with a severity, and any clause the example
   should have used (the judge also gets a whole-document search on the question, so it can see what the author missed);
-- a **silence audit**: every "the Terms don't say X" claim checked against the full Terms, not the window;
+- a **silence audit**: each "the Terms don't say X" claim (every C `unknown`, plus response sentences two gap patterns find) checked against the full Terms, not the window;
 - **calibration**: 31 corrupted copies of shipped examples across 10 defect types (from an easy cross-Part citation
   swap to a neighbouring-clause swap and a single "may" hardened into "will"), the same detection predicates run on
   the 60 clean originals as a false-positive control, and 12 examples re-judged for stability.
@@ -209,8 +214,8 @@ which embed clause text, are not committed; only responses are. `python -m rtq s
 ## Limitations
 
 The full list, with what v2 changes, is in [`analysis/limitations.md`](analysis/limitations.md). In short: B needs
-a test that its clarifying fact changes the answer; gap claims were only checked against the local clause window
-at generation time; the validators were tuned on the data they pass; response length and escalation leak the
+a test that its clarifying fact changes the answer; answers and gap claims were only checked against the local
+clause window at generation time, which is how two wrong A answers got through; the validators were tuned on the data they pass; response length and escalation leak the
 label; sampling was requested, not enforced, and the judge shares a vendor with the generator; and there are no
 human labels yet ([`analysis/human_audit.csv`](analysis/human_audit.csv) holds 15 seeded rows for a reviewer).
 

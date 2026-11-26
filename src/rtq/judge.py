@@ -136,6 +136,15 @@ def rubric_request(cfg: Config, ex: dict, index: dict, tag: str = "main") -> LLM
 _GAP_SENT = re.compile(r"\b(?:terms?|they|nothing|it)\b[^.?!]{0,40}\b(?:don't|doesn't|do not|does not|never|not)\b[^.?!]{0,30}\b"
                        r"(?:say|specify|define|address|settle|cover|state|set|give|tell|mention|answer)|\bsilent\b|\bno (?:rule|cap|limit|"
                        r"timeline|threshold|definition|maximum|deadline)\b", re.I)
+# v1.1: the v1 pattern missed gap claims phrased about "the clauses" or "Clause N", or as "have no ..." / "don't
+# spell out". Claims it adds are appended after the v1 claims (G100+) in their own batches, so the v1 audit
+# requests, and their cached answers, are unchanged.
+_GAP_SENT_V11 = re.compile(
+    r"\b(?:terms?|they|nothing|it|clauses?|clause\s+\d[\w.()]*)\b[^.?!]{0,60}?"
+    r"(?:\b(?:don't|doesn't|do not|does not|never|not)\b[^.?!]{0,40}\b(?:say|specify|define|address|settle|cover|"
+    r"state|set|give|tell|mention|answer|spell|explain|provide|prescribe|list|name|describe|fix)(?:s|es)?\b"
+    r"|\b(?:have|has|set|sets|give|gives|name|names|state|states) no\b|\bsays? nothing\b|\b(?:is|are|stays?) silent\b)"
+    r"|\b(?:is|are|stays?|left) open\b", re.I)
 
 
 def silence_claims(examples: list[dict]) -> list[dict]:
@@ -152,6 +161,16 @@ def silence_claims(examples: list[dict]) -> list[dict]:
                 claims.append({"example_id": e["id"], "source": "response", "claim": sent.strip(), "question": e["question"]})
     for i, c in enumerate(claims, 1):
         c["claim_id"] = f"G{i:03d}"
+        c["pattern"] = "v1"
+    seen = {(c["example_id"], c["claim"]) for c in claims}
+    for e in examples:
+        for sent in re.split(r"(?<=[.!?])\s+", e["gold"]["response"]):
+            if "?" in sent or _GAP_SENT.search(sent) or not _GAP_SENT_V11.search(sent):
+                continue
+            if (e["id"], sent.strip()) not in seen:
+                seen.add((e["id"], sent.strip()))
+                claims.append({"example_id": e["id"], "source": "response", "claim": sent.strip(), "question": e["question"],
+                               "claim_id": f"G{len(claims) + 1:03d}", "pattern": "v1.1"})
     return claims
 
 
@@ -163,17 +182,21 @@ def full_terms(index: dict) -> str:
 
 def silence_requests(cfg: Config, examples: list[dict], index: dict, per_request: int = 25) -> list[tuple[list[dict], LLMRequest]]:
     j = cfg["judge"]
-    claims = silence_claims(examples)
+    all_claims = silence_claims(examples)
     out = []
     terms = full_terms(index)
-    for k in range(0, len(claims), per_request):
-        chunk = claims[k:k + per_request]
+    chunks = []  # (start index, chunk): v1 claims first, then v1.1 additions, never mixed in one request
+    for pattern in ("v1", "v1.1"):
+        group = [c for c in all_claims if c["pattern"] == pattern]
+        base = all_claims.index(group[0]) if group else 0
+        chunks += [(base + k, group[k:k + per_request]) for k in range(0, len(group), per_request)]
+    for b, (k, chunk) in enumerate(chunks):
         listing = "\n".join(f"{c['claim_id']} | user asked: {c['question'][:300]} | claim: {c['claim']}" for c in chunk)
         user = f"THE FULL TERMS (every clause, with its ID)\n{terms}\n\nCLAIMS TO AUDIT\n{listing}"
         out.append((chunk, LLMRequest(model=j["model"], system=_p("judge_silence_system.md"),
                                       messages=[{"role": "user", "content": user}], temperature=j["temperature"],
                                       max_tokens=6000, seed=derived_seed(cfg.seed, "silence", str(k)),
-                                      purpose=f"judge-silence:batch{k // per_request:02d}:main",
+                                      purpose=f"judge-silence:batch{b:02d}:main",
                                       meta={"claims": [c["claim_id"] for c in chunk]})))
     return out
 
@@ -423,7 +446,7 @@ def run(cfg: Config, llm: LLM, examples: list[dict], index: dict) -> dict:
     with (out_dir / "silence_claims.jsonl").open("w") as f:
         for chunk, _ in silence:
             for c in chunk:
-                f.write(json.dumps({k_: c[k_] for k_ in ("claim_id", "example_id", "source", "claim")}, ensure_ascii=False) + "\n")
+                f.write(json.dumps({k_: c[k_] for k_ in ("claim_id", "example_id", "source", "claim", "pattern")}, ensure_ascii=False) + "\n")
     with (out_dir / "corruptions.jsonl").open("w") as f:
         for c in corrupted:
             f.write(json.dumps({"id": c["id"], "source_id": c["id"].split("~")[0], "corruption": c["corruption"],

@@ -152,3 +152,15 @@ def test_calibration_keeps_true_failures(res):
     checks = validate(c, "C", SLOT, CTX, res, VCFG)
     assert not checks["structure"]["passed"]          # no statement that the Terms leave it open
     assert not checks["numbers_grounded"]["passed"]   # invented 30 days
+
+
+def test_gap_claim_patterns_v11():
+    """Phrasings the v1 gap pattern missed (found in review) are picked up by v1.1, and a sentence that only
+    contains 'Provider' is not mistaken for 'provide'."""
+    from rtq.judge import _GAP_SENT, _GAP_SENT_V11
+    missed = ["the clauses don't say what happens.", "The Terms don't spell that process out.",
+              "Rolling: the Terms have no top-up step.", "Part B, Part II, Clause 11 doesn't say how long a withhold lasts."]
+    for s in missed:
+        assert _GAP_SENT_V11.search(s), s
+    assert not _GAP_SENT_V11.search("If they don't satisfy the Facility Provider, it can order the amount reversed.")
+    assert _GAP_SENT.search("The Terms don't say what happens.")
