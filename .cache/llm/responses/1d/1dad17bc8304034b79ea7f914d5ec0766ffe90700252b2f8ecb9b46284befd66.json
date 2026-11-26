@@ -1,0 +1,14 @@
+{
+ "key": "1dad17bc8304034b79ea7f914d5ec0766ffe90700252b2f8ecb9b46284befd66",
+ "model": "claude-opus-5-5",
+ "purpose": "generate:B-01:B.I.7.1(g):a0",
+ "temperature": 0.8,
+ "seed": 1187098910,
+ "content": "{\n  \"category_fit\": {\"fits\": false, \"reason\": \"Part B, Part I, Clause 7.1(g) makes the merchant indemnify Razorpay PA for losses from any payment gateway or payment aggregator claim relating to Optimizer Services, and the natural candidate facts do not flip that outcome: if the disputed payments were not routed through Optimizer, Part A, Clause 8.1 still requires indemnity for claims arising from any disputes between the merchant and any third party, so the answer is the same either way. The only fact that would change the Optimizer analysis, whether the loss stems from the merchant's own omission or commission, is a judgment call rather than something the user can check, so no single checkable fact yields a definite, different answer for each value.\"},\n  \"scenario\": \"Attempted: a payouts engineer asks whether the company must cover Razorpay's losses after a backup gateway raises a claim over disputed routed payments, leaving out whether failover ran through Optimizer or in-house code. Rejected because both values lead to the same answer (indemnity under Clause 7.1(g) or Clause 8.1).\",\n  \"question\": \"\",\n  \"citations\": [\n    {\"clause_id\": \"B.I.7.1(g)\", \"quote\": \"disputes or claims raised by any payment gateway / payment aggregator in relation to Optimizer Services\", \"role\": \"primary\", \"supports\": \"Optimizer-specific indemnity for gateway claims\"},\n    {\"clause_id\": \"A.8.1\", \"quote\": \"any other harm that Razorpay PA suffers or any disputes between You and any third party\", \"role\": \"limiting\", \"supports\": \"general indemnity reaches the non-Optimizer branch too\"}\n  ],\n  \"short_answer\": null,\n  \"clarification\": null,\n  \"ambiguity\": null,\n  \"response\": \"\",\n  \"confidence\": \"medium\",\n  \"escalate_to_human\": false,\n  \"risk_level\": \"medium\",\n  \"topic_tags\": [\"indemnity\", \"optimizer\", \"chargebacks_disputes\"]\n}\n",
+ "created_at": "2026-11-26T01:44:58Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gen-w01",
+ "fulfilled_at": "2026-11-26T01:41:48Z",
+ "latency_s": 0.0
+}

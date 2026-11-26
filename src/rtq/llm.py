@@ -199,6 +199,7 @@ class LLM:
         self.cache = cache
         self.backend = backend
         self.stats = {"cache_hits": 0, "calls": 0, "pending": 0}
+        self.pending_keys: list[str] = []
 
     def complete(self, req: LLMRequest) -> dict:
         hit = self.cache.get(req.key())
@@ -210,6 +211,7 @@ class LLM:
             content, info = self.backend.complete(req)
         except Pending:
             self.stats["pending"] += 1
+            self.pending_keys.append(req.key())
             raise
         info["latency_s"] = round(time.time() - t0, 2)
         self.stats["calls"] += 1

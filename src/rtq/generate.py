@@ -89,6 +89,19 @@ def run_slot(cfg: Config, llm: LLM, slot: dict, index: dict, res: ClauseResolver
             if _refused(rec["content"]):  # the generator says this anchor can't honestly support the category
                 trail.append({"anchors": anchors, "attempt": attempt, "request_key": rec["key"],
                               "failed": {"category_fit": _refusal_reason(rec["content"])}})
+                if slot["origin"] == "assignment_seed" and attempt < cfg["generation"]["repair_attempts"]:
+                    # The client's own labelled seed: the label is fixed, never silently dropped. Record the
+                    # generator's dissent and ask for the best example under that label, scope stated plainly.
+                    dissent = _refusal_reason(rec["content"])
+                    history = history + [
+                        {"role": "assistant", "content": rec["content"]},
+                        {"role": "user", "content": "This question and its category come from the client's own labelled list, "
+                         "so the category is fixed. Write the best example the current Terms support under that category: "
+                         "set category_fit.fits to true, put your reservation in category_fit.reason, and state the clause's "
+                         "exact scope and conditions in the response. Return the complete JSON object."},
+                    ]
+                    slot = {**slot, "_dissent": dissent}
+                    continue
                 break
             out, err = parse_output(rec["content"])
             s2 = {**slot, "anchor_clause_ids": anchors}
@@ -98,6 +111,7 @@ def run_slot(cfg: Config, llm: LLM, slot: dict, index: dict, res: ClauseResolver
                           "failed": {k: v["detail"] for k, v in checks.items() if not v["passed"]}})
             if all_passed(checks):
                 return {"status": "passed", "out": out, "checks": checks, "rec": rec, "anchors": anchors,
+                        "dissent": slot.get("_dissent"),
                         "context_ids": ctx_ids, "attempts": len(trail), "trail": trail}
             if attempt == cfg["generation"]["repair_attempts"]:
                 return {"status": "rejected", "trail": trail}  # a failed repair is final; no anchor-hopping
@@ -162,7 +176,9 @@ def to_example(cfg: Config, slot: dict, r: dict, index: dict, lock: dict, ex_id:
                                   "seed": rec["seed"], "request_key": rec["key"], "prompt_id": "generate_v1",
                                   "prompt_sha256": prompt_sha()},
                     "pipeline_version": cfg["pipeline_version"]},
-        validation=r["checks"], notes=slot.get("note"),
+        validation=r["checks"],
+        notes=((slot.get("note") or "") + (f" Generator dissent on the label before the repair turn: {r['dissent']}"
+                                           if r.get("dissent") else "")) or None,
     )
 
 

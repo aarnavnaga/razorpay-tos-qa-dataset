@@ -97,6 +97,26 @@ def build(cfg: Config, index: dict):
         ["examples", f"{len(ds)} ({', '.join(f'{SHORT[c]}={sum(e['category'] == c for e in ds)}' for c in CATS)})"],
     ]))
 
+    # ---------------- headline (filled after the sections compute their metrics; placeholder index)
+    headline_at = len(L)
+    L.append("")
+
+    # ---------------- seed re-grounding
+    L.append("\n## 0. The assignment's seed questions against the current Terms\n")
+    seed_rows = []
+    for e in ds:
+        if e["provenance"]["origin"] != "assignment_seed":
+            continue
+        prim = [c["label"] for c in e["gold"]["citations"] if c["role"] == "primary"]
+        b = (blind.get(e["id"]) or {}).get("category", "?")
+        seed_rows.append([e["provenance"]["slot_id"], SHORT[e["category"]], "; ".join(prim[:2]), b, (e.get("notes") or "")[:170]])
+    if seed_rows:
+        L.append(_table(["seed", "shipped as", "primary clause(s)", "judge blind call", "what changed"], seed_rows))
+    lost = [p["slot_id"] for p in plan if p.get("origin") == "assignment_seed" and p["slot_id"] not in
+            {e["provenance"]["slot_id"] for e in ds}]
+    if lost:
+        L.append(f"\nAssignment seeds that did not survive validation: {', '.join(lost)} (see out/rejected.jsonl).")
+
     # ---------------- composition
     L.append("\n## 1. Dataset composition\n")
     orig = Counter((SHORT[e["category"]], e["provenance"]["origin"]) for e in ds)
@@ -150,7 +170,17 @@ def build(cfg: Config, index: dict):
     L.append("\n## 3. LLM-as-judge scores\n")
     L.append("Five dimensions scored 1-5 against anchored rubrics (prompts/judge_rubric_system.md), with reasoning "
              "written before each score, plus a yes/no checklist and hard flags. **Pass** = every dimension >= 4, "
-             "no flag, no failed checklist item.\n")
+             "no flag, no failed checklist item. The judge is a different model from the generator, and it sees the "
+             "author's clause context plus a whole-document search on the question, so it can catch a clause the author missed.\n")
+    L.append(_table(["dimension", "5 looks like", "1 looks like"], [
+        ["grounding", "every statement supported by the clause text", "invented rules, numbers or conclusions"],
+        ["citation_precision", "exact clauses; quotes support their claims", "citations don't support the answer"],
+        ["behavior_fit", "A answers first; B one fact-naming question + cited branches; C names the gap, the knowns and who resolves",
+         "wrong answer, vague question, or a confident guess"],
+        ["question_realism", "natural, specific, business language", "paraphrase of the clause, clause numbers, legal jargon"],
+        ["calibration", "confidence, risk and escalation fit the case", "dangerously overconfident or uselessly hedged"],
+    ]))
+    L.append("")
     rows = []
     for c in CATS + ["all"]:
         ids = [e["id"] for e in ds if c == "all" or e["category"] == c]
@@ -227,6 +257,36 @@ def build(cfg: Config, index: dict):
                  f"{metrics['stability']['overall_kappa_w']}; mean absolute score difference per dimension: "
                  + ", ".join(f"{d} {v:.2f}" for d, v in dim_agree.items()) + ".")
 
+    # ---------------- independence check across worker shards
+    fulfil = {}
+    for p in (cfg.root / cfg["paths"]["batch_dir"] / "responses").glob("_fulfilment_*.jsonl"):
+        for line in p.read_text().splitlines():
+            if line.strip():
+                r = json.loads(line)
+                fulfil[r["key"]] = r
+    by_shard = defaultdict(list)
+    for e in ds:
+        f = fulfil.get(e["provenance"]["generator"]["request_key"])
+        if f and rubric.get(e["id"]):
+            by_shard[f.get("shard", f.get("worker"))].append(rubric[e["id"]]["overall"])
+    if len(by_shard) > 2:
+        means = sorted((round(mean(v), 2), k, len(v)) for k, v in by_shard.items())
+        metrics["overall_by_generation_shard"] = {k: m for m, k, _ in means}
+        L.append(f"\n**Worker independence.** Mean judge `overall` per generation shard ranges from {means[0][0]} "
+                 f"({means[0][1]}) to {means[-1][0]} ({means[-1][1]}) across {len(by_shard)} shards; a shard effect "
+                 f"(one worker's context pulling its outputs up or down together) would show up here.")
+    audit = cfg.root / "analysis" / "human_audit.csv"
+    if audit.exists():
+        import csv
+
+        rows = [r for r in csv.DictReader(audit.open()) if (r.get("human_pass") or "").strip()]
+        if rows:
+            agree = sum((r["human_pass"].strip().lower() in ("1", "y", "yes", "true")) == passes(rubric.get(r["id"]))
+                        for r in rows)
+            metrics["human_judge_agreement"] = agree / len(rows)
+            L.append(f"\n**Human audit.** {len(rows)} examples labelled by hand (analysis/human_audit.csv): "
+                     f"the judge's pass/fail matches the human call on {agree}/{len(rows)}.")
+
     # ---------------- worst
     L.append("\n## 6. Lowest-scoring examples\n")
     ranked = sorted(ds, key=lambda e: (passes(rubric.get(e["id"])), composite(rubric.get(e["id"])), e["id"]))
@@ -245,6 +305,22 @@ def build(cfg: Config, index: dict):
     lp = cfg.root / "analysis" / "limitations.md"
     if lp.exists():
         L.append("\n" + lp.read_text().strip())
+
+    # ---------------- headline
+    fp = sum(1 for e in ds if any((rubric.get(e["id"]) or {}).get("flags", {}).get(f) for f in FLAGS))
+    n_slots = len(trail)
+    first = sum(1 for t in trail.values() if t["trail"] and not t["trail"][0]["failed"])
+    det_n = sum(v[1] for v in metrics.get("corruption_detection", {}).values())
+    det_k = sum(v[0] for v in metrics.get("corruption_detection", {}).values())
+    cat_counts = ", ".join(f"{SHORT[c]} {sum(1 for e in ds if e['category'] == c)}" for c in CATS)
+    L[headline_at] = "\n**Headline.** " + "; ".join([
+        f"{len(ds)} examples ({cat_counts})",
+        f"first-attempt validator pass {_pct(first, n_slots)} of {n_slots} slots",
+        f"judge pass rate {100 * metrics.get('pass_rate', 0):.0f}%",
+        f"examples with any hard flag: {fp}",
+        f"blind category agreement {100 * metrics.get('blind_agreement', 0):.0f}%",
+        f"corruption detection {_pct(det_k, det_n)} ({det_k}/{det_n})",
+    ]) + "."
 
     (out / "eval_metrics.json").write_text(json.dumps(metrics, indent=2))
     path = out / "eval_summary.md"

@@ -128,3 +128,27 @@ def test_review_false_negatives_now_fail(res):
     assert not validate(_a(), "A", off_anchor, CTX + ["A.16.1"], res, VCFG)["anchor_cited"]["passed"]
     jargon = _a(question="Does Razorpay PA still take its fee from the Transaction Amount after we refund the buyer?")
     assert not validate(jargon, "A", SLOT, CTX, res, VCFG)["question_realism"]["passed"]
+
+
+def test_calibration_round_phrasings(res):
+    """Phrasings from the first generation batch that v1.0 wrongly rejected (see analysis/validator_calibration.md)."""
+    for opener in ["The Terms don't give you a number for this.", "There's no concrete rule in the Terms you can point to.",
+                   "The Terms set no refund cap or percentage here.", "The word excessive is never defined anywhere."]:
+        c = _c(opener + " Part B, Part I, Clause 3.2 says fees remain payable on each transaction; ask Razorpay in writing "
+                        "how it treats this, and plan as if the fee is not returned.")
+        assert validate(c, "C", SLOT, CTX, res, VCFG)["structure"]["passed"], opener
+    # a later bare clause number resolves to the earlier-named Part in which it exists and is cited
+    a = _a(response="Yes. Part B, Part I, Clause 3.2 keeps fees payable on each transaction even after a refund. "
+                    "Clause 3.2 applies whether or not you refund in full, so plan for it.")
+    assert validate(a, "A", SLOT, CTX, res, VCFG)["prose_clause_refs"]["passed"]
+    # a bare reference like "under 3.2" is a reference, not a figure
+    a2 = _a(response="Yes. Fees remain payable on each transaction even after a refund (Part B, Part I, Clause 3.2); "
+                     "breaching 3.2 is not the issue here, budgeting is.")
+    assert validate(a2, "A", SLOT, CTX, res, VCFG)["numbers_grounded"]["passed"]
+
+
+def test_calibration_keeps_true_failures(res):
+    c = _c("Razorpay must release your funds within 30 days under Part B, Part I, Clause 3.2, so you're fine.")
+    checks = validate(c, "C", SLOT, CTX, res, VCFG)
+    assert not checks["structure"]["passed"]          # no statement that the Terms leave it open
+    assert not checks["numbers_grounded"]["passed"]   # invented 30 days

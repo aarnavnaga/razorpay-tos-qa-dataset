@@ -1,0 +1,14 @@
+{
+ "key": "f0c4d33b66bab56e3992b36d5f4c1e7b6605c140b8ae6f819ea33b0cab93ee33",
+ "model": "claude-opus-5-5",
+ "purpose": "generate:SCN-A2:A.3.3:a0",
+ "temperature": 0.8,
+ "seed": 419500334,
+ "content": "{\n  \"category_fit\": {\"fits\": true, \"reason\": \"Part A, Clause 3.3 sets an explicit ten-day window from the invoice date to dispute by notice, after which the invoice is deemed accepted; an invoice dated three weeks ago is outside it, so a careful reader gives the same answer with no missing fact.\"},\n  \"scenario\": \"A payouts platform engineer relays finance's discovery of an overcharge on a Razorpay invoice dated three weeks ago and asks whether it can still be disputed.\",\n  \"question\": \"finance flagged an overcharge on last month's razorpay invoice, roughly ₹18k extra in fees. invoice is dated 3 weeks back. can we still dispute it\",\n  \"citations\": [\n    {\"clause_id\": \"A.3.3\", \"quote\": \"Any dispute in respect of an invoice must be communicated by You to us via a notice no later than ten (10) days from the date of the invoice\", \"role\": \"primary\", \"supports\": \"ten-day dispute window from invoice date\"},\n    {\"clause_id\": \"A.3.3\", \"quote\": \"failing which such invoices would be deemed to be accepted by You\", \"role\": \"primary\", \"supports\": \"invoice deemed accepted after the window\"},\n    {\"clause_id\": \"A.3.3\", \"quote\": \"For disputed invoices, Razorpay PA shall use good faith efforts to reconcile any reasonably disputed amounts\", \"role\": \"limiting\", \"supports\": \"good-faith reconciliation covers disputed invoices\"},\n    {\"clause_id\": \"A.3.3\", \"quote\": \"Invoices are available on the dashboard on a monthly basis\", \"role\": \"supporting\", \"supports\": \"invoices appear monthly on the dashboard\"}\n  ],\n  \"short_answer\": \"No. The ten-day dispute window has passed; the invoice is deemed accepted.\",\n  \"clarification\": null,\n  \"ambiguity\": null,\n  \"response\": \"No, the window has closed. Part A, Clause 3.3 requires any invoice dispute to be communicated to Razorpay PA via a notice no later than ten (10) days from the date of the invoice, failing which the invoice is deemed accepted by you. Three weeks from the invoice date is past that, so this one counts as accepted. The good-faith reconciliation in the same clause covers disputed invoices, and this one is now deemed accepted instead.\\n\\nFor next month: invoices are available on the dashboard monthly, so schedule the fee check to finish well inside ten days of each invoice date.\",\n  \"confidence\": \"high\",\n  \"escalate_to_human\": false,\n  \"risk_level\": \"low\",\n  \"topic_tags\": [\"fees_pricing\", \"invoice_dispute\", \"deadlines\"]\n}\n",
+ "created_at": "2026-11-26T01:47:16Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gen-w07",
+ "fulfilled_at": "2026-11-26T01:46:45Z",
+ "latency_s": 0.0
+}

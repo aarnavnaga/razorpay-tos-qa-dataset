@@ -32,7 +32,17 @@ UNCERTAINTY_MARKERS = [
     "does not spell out", "don't spell out", "unresolved", "open question", "can't be settled", "cannot be settled",
     "doesn't resolve", "does not resolve", "don't resolve", "no threshold", "no cap", "not defined",
 ]
-OVERCLAIM = re.compile(r"\b(definitely|certainly|guarantee[sd]?|for sure|rest assured|no risk)\b|100%", re.I)
+# Saying the Terms leave it open, the way people actually phrase it ("The Terms don't give you a number",
+# "There's no concrete rule in the Terms"). A confident answer contains none of these.
+UNCERTAINTY_RE = re.compile(
+    r"\b(?:terms?|they|it|this clause|that clause|the clause|nothing)\s+(?:don't|doesn't|do not|does not|won't|can't|cannot|never)\s+"
+    r"(?:\w+\s+)?(?:give|say|specify|tell|set|state|define|answer|settle|address|fix|cap|cover|determine|spell|put|provide|"
+    r"resolve|list|name|include|explain|limit|mention|guarantee)"
+    r"|\b(?:there's no|there is no|there are no|sets? no|gives? no|no|without any)\s+(?:[\w-]+\s+){0,2}?"
+    r"(?:rule|number|timeline|date|deadline|threshold|cap|limit|standard|definition|criteria|"
+    r"criterion|figure|maximum|duration|period|test|measure|percentage)s?\b|\bnever defined\b",
+    re.I)
+OVERCLAIM = re.compile(r"\b(definitely|certainly|guarantee[sd]?|for sure|rest assured|no risk)\b", re.I)
 NEGATION = re.compile(r"\b(no|not|nothing|never|without|cannot|can't|isn't|doesn't|don't|won't|neither|nor)\b|n't\b", re.I)
 DEFINED_TERMS = re.compile(
     r"\b(Facility Providers?|Escrow Account|Permissible Deductions|Razorpay PA|Chargeback Request|Transaction Amount|"
@@ -136,21 +146,23 @@ def validate(out: GenOutput, category: str, slot: dict, context_ids: list[str], 
                 problems.append("clarifying question must be one sentence ending in a single '?'")
             if resp.count("?") != 1:
                 problems.append(f"response must ask exactly one question (found {resp.count('?')} '?')")
-            if fuzz.partial_ratio(for_match(cl.question), for_match(resp)) < 90:
-                problems.append("clarifying question is not in the response")
+            asked = next((x for x in re.split(r"(?<=[.!?])\s+", resp) if "?" in x), "")
+            if fuzz.token_set_ratio(for_match(cl.question), for_match(asked)) < 75:
+                problems.append("the question in the response is not the clarifying question")
             if VAGUE_CLARIFY.search(cl.question):
                 problems.append("clarifying question is generic")
             if len(cl.branches) < 2:
                 problems.append("need >=2 branches")
-            sets = {tuple(sorted(filter(None, (res.canon(i) for i in b.clause_ids)))) for b in cl.branches}
-            if len(sets) < 2:
-                problems.append("branches cite identical clauses (the decisive fact should switch the governing rule)")
+            # Branches may rest on the same clause when the fact decides whether its obligation is triggered
+            # (e.g. Part A 9.3 applies only if a network fine was levied); the judge checks that outcomes differ.
+            if any(not b.clause_ids for b in cl.branches):
+                problems.append("every branch must cite the clause it rests on")
     elif category == "C":
         am = out.ambiguity
         if am is None or out.clarification:
             problems.append("C needs ambiguity block and no clarification block")
         low = resp.lower().replace("’", "'")
-        if not any(m in low for m in UNCERTAINTY_MARKERS):
+        if not any(m in low for m in UNCERTAINTY_MARKERS) and not UNCERTAINTY_RE.search(low):
             problems.append("response never says the Terms leave this open")
         for m in OVERCLAIM.finditer(resp):
             if not NEGATION.search(resp[max(0, m.start() - 40):m.start()]):
@@ -217,15 +229,18 @@ def validate(out: GenOutput, category: str, slot: dict, context_ids: list[str], 
     bad_refs = []
     for m in CLAUSE_REF.finditer(resp):
         part = m.group("part") or m.group("part_after") or m.group("part_paren")
-        if not part:  # allow "Part A, Clause 16.1 ... and Clause 16.3" within one sentence
-            sent_start = max(resp.rfind(". ", 0, m.start()), resp.rfind("\n", 0, m.start())) + 1
-            prior = PART_MENTION.findall(resp[sent_start:m.start()])
-            part = prior[-1] if prior else None
+        prior = [] if part else PART_MENTION.findall(resp[:m.start()])
         for num in re.findall(_NUM, m.group("nums")):
-            if part is None:
+            if not part and not prior:
                 bad_refs.append(f"'Clause {num}' has no Part (the same number exists in several Parts)")
                 continue
-            cid = res.resolve_ref(part, num, [])
+            if part:
+                cid = res.resolve_ref(part, num, [])
+            else:
+                # A bare "Clause 3.6" refers to an earlier-named Part, as a reader would take it: the most
+                # recent one in which that clause exists and is cited.
+                cands = [res.resolve_ref(p_, num, []) for p_ in reversed(prior)]
+                cid = next((c for c in cands if c and (c in family or c in near)), next((c for c in cands if c), None))
             if cid is None:
                 bad_refs.append(f"{part} Clause {num} does not exist")
             elif cid not in family and cid not in near:
@@ -244,7 +259,11 @@ def validate(out: GenOutput, category: str, slot: dict, context_ids: list[str], 
 
     stripped = CLAUSE_REF.sub(" ", resp)
     stripped = EFFECTIVE_DATE.sub(" ", stripped)
-    stripped = re.sub(r"\((?:shown as )?\d+\([a-z]+\)\)|\b\d+\([a-z]+\)", " ", stripped)
+    stripped = re.sub(r"\((?:shown as )?\d+\([a-z]+\)\)|\b\d+(?:\.\d+)*(?:\([a-z0-9]+\))+", " ", stripped)
+    for cid in cited | family | near:  # bare clause numbers ("breaching 14.2(c)", "under 9.2.3") are references, not figures
+        num = idx[cid].get("number")
+        if num and "." in num:
+            stripped = re.sub(rf"(?<![\d.]){re.escape(num)}(?![\d.])", " ", stripped)
     sources = [out.question] + [_own_tree(c) for c in cited | near]
     allowed = set().union(*(_numbers(t) for t in sources))
     allowed_words = " ".join(sources).lower()

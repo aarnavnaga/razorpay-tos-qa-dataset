@@ -26,10 +26,12 @@ def _base_example(meta: dict) -> str | None:
 
 def make_shards(batch_dir: Path, out_root: Path, prefix: str, size: int, per_cat: int = 2) -> list[str]:
     reqs = []
+    pend_p = batch_dir / "pending.json"
+    wanted = set(json.loads(pend_p.read_text())) if pend_p.exists() else None  # only what the latest run needs
     done = {p.stem for p in (batch_dir / "responses").glob("*.txt")} | {p.stem for p in (batch_dir / "responses").glob("*.json")}
     for p in sorted((batch_dir / "requests").glob("*.json")):
         r = json.loads(p.read_text())
-        if r["key"] not in done and r["purpose"].startswith(prefix.split("-")[0]):
+        if r["key"] not in done and r["purpose"].startswith(prefix.split("-")[0]) and (wanted is None or r["key"] in wanted):
             reqs.append(r)
     reqs.sort(key=lambda r: r["purpose"])
     shards: list[list[dict]] = []

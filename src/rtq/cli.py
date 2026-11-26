@@ -38,6 +38,12 @@ def _index(cfg: Config):
     return load_index(p)
 
 
+def _write_pending(cfg: Config, llm):
+    p = cfg.root / cfg["paths"]["batch_dir"] / "pending.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(sorted(set(llm.pending_keys))))
+
+
 def cmd_plan(cfg: Config, args):
     from .plan import build_plan, write_plan
 
@@ -53,6 +59,7 @@ def cmd_generate(cfg: Config, args):
     slots = cmd_plan(cfg, args)
     llm = _llm(cfg, args.backend)
     summary = generate.run(cfg, llm, slots, _index(cfg))
+    _write_pending(cfg, llm)
     print(f"[generate] {json.dumps(summary)}")
     if summary["status"] == "pending":
         print(f"[generate] {summary['llm']['pending']} request(s) queued in {cfg['paths']['batch_dir']}/requests. "
@@ -65,7 +72,9 @@ def cmd_judge(cfg: Config, args):
 
     ds = cfg.path("out_dir") / "dataset.jsonl"
     examples = [json.loads(line) for line in ds.read_text().splitlines()]
-    summary = judge.run(cfg, _llm(cfg, args.backend), examples, _index(cfg))
+    llm = _llm(cfg, args.backend)
+    summary = judge.run(cfg, llm, examples, _index(cfg))
+    _write_pending(cfg, llm)
     print(f"[judge] {json.dumps(summary)}")
     if summary["status"] == "pending":
         print("[judge] requests queued; fulfil them (scripts/BATCH_WORKER.md), then re-run.")
