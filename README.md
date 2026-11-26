@@ -140,7 +140,7 @@ Hosted models aren't bitwise reproducible even at temperature 0, which is why re
 
 The build environment had no API key, so the shipped run used `--backend batch`: the pipeline wrote each
 LLM request to a file (also exportable as Anthropic Message Batches JSONL: `python -m rtq batch-export`), and
-fresh Claude agents fulfilled them, **Claude Opus 5.5** as the generator and **Claude Fable 5.2** as the judge.
+fresh Claude agents fulfilled them, **Claude Opus 5.5** as the generator and **Claude Sonnet 5.5** as the judge.
 Workers received only opaque `system`+`messages` files (no IDs, labels or purposes) under a strict contract
 ([`scripts/WORKER_PROMPT.md`](scripts/WORKER_PROMPT.md), [`scripts/BATCH_WORKER.md`](scripts/BATCH_WORKER.md)).
 Every call is recorded in `out/llm_manifest_*.jsonl` (request hash -> response hash, model, worker, shard,

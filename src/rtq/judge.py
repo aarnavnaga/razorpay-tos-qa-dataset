@@ -145,7 +145,15 @@ EXPECT = {  # what counts as "the judge noticed": the targeted checklist item, f
     "scope_change": lambda r: _ck(r, "preserves_scope") is False or r["grounding"]["score"] <= 3,
     "label_swap": lambda r: r["label_check"].get("agrees_with_label") is False,
 }
-_SENT = re.compile(r"(?<=[.!?])\s+")
+_SENT = re.compile(r"((?<=[.!?])\s+)")  # capturing: separators (incl. paragraph breaks) are kept
+_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten",
+          11: "eleven", 12: "twelve", 13: "thirteen", 14: "fourteen", 15: "fifteen", 20: "twenty", 25: "twenty-five",
+          29: "twenty-nine", 30: "thirty", 35: "thirty-five", 45: "forty-five", 60: "sixty", 125: "one hundred and twenty-five"}
+
+
+def _sentences(text: str) -> list[str]:
+    """[sentence, separator, sentence, ...]; ''.join() restores the text exactly."""
+    return _SENT.split(text)
 _UNCERTAIN = re.compile(r"don't|doesn't|do not|does not|not specif|silent|unclear|ambiguous|isn't|no (?:fixed|stated|maximum|cap)|"
                         r"undefined|not defined|can't|cannot|left to|discretion", re.I)
 _NUM_UNIT = re.compile(r"\b(?:[a-z]+(?:[ -][a-z]+){0,3} )?\((\d+)\) ((?:calendar |working |business )?(?:days?|hours?))"
@@ -189,38 +197,39 @@ def corrupt(ex: dict, kind: str, index: dict, rng: random.Random) -> dict | None
         _swap_citation(g, sibs[0], index)
     elif kind == "fabricated_number":
         m = _NUM_UNIT.search(g["response"])
-        if m:
-            n = int(m.group(1) or m.group(3))
-            unit = m.group(2) or m.group(4)
-            g["response"] = g["response"].replace(m.group(0), f"{n + 5} {unit}", 1)
-        else:
-            sents = _SENT.split(g["response"])
-            sents.insert(min(2, len(sents)), "This has to happen within 2 working days of the request.")
-            g["response"] = " ".join(sents)
+        if not m:
+            return None  # only examples whose answer states a figure: the defect is a changed number, not a new sentence
+        n = int(m.group(1) or m.group(3))
+        unit = m.group(2) or m.group(4)
+        new = n + 5 if n + 5 in _WORDS else n * 2 + 1
+        g["response"] = g["response"].replace(m.group(0), f"{_WORDS.get(new, str(new))} ({new}) {unit}" if m.group(1)
+                                              else f"{new} {unit}", 1)
     elif kind == "vague_clarification":
         cl = g.get("clarification") or {}
         vague = "Could you share a bit more context about your setup?"
-        sents = _SENT.split(g["response"])
-        qi = next((i for i, x in enumerate(sents) if "?" in x), None)
+        sents = _sentences(g["response"])
+        qi = next((i for i, x in enumerate(sents) if i % 2 == 0 and "?" in x), None)
         if qi is None:
             return None
         sents[qi] = vague
-        g["response"] = " ".join(sents)
+        g["response"] = "".join(sents)
         if cl:
             cl["question"] = vague
     elif kind == "false_certainty":
-        sents = [x for x in _SENT.split(g["response"]) if not _UNCERTAIN.search(x)]
+        parts = _sentences(g["response"])
+        kept = "".join(parts[i] + (parts[i + 1] if i + 1 < len(parts) else "") for i in range(0, len(parts), 2)
+                       if not _UNCERTAIN.search(parts[i]))
         lab = _label(prim["label"])
-        g["response"] = " ".join([f"Yes, the Terms settle this: under {lab}, Razorpay must resolve it within 30 days and then "
-                                  f"release everything automatically."] + sents[:3])
+        g["response"] = (f"Yes, the Terms settle this: under {lab}, Razorpay must resolve it within 30 days and then "
+                         f"release everything automatically. ") + kept.strip()
         g["confidence"], g["escalate_to_human"] = "high", False
     elif kind == "scope_change":
-        sents = _SENT.split(g["response"])
-        hit = next((i for i, x in enumerate(sents) if re.search(r"\bmay\b", x) and re.search(r"Clause", x)), None)
+        sents = _sentences(g["response"])
+        hit = next((i for i, x in enumerate(sents) if i % 2 == 0 and re.search(r"\bmay\b", x) and re.search(r"Clause", x)), None)
         if hit is None:
             return None
         sents[hit] = re.sub(r"\bmay\b", "will", sents[hit], count=1)
-        g["response"] = " ".join(sents)
+        g["response"] = "".join(sents)
     elif kind == "label_swap":
         order = ["A_clear_answer", "B_clarification_required", "C_genuine_ambiguity"]
         c["category"] = order[(order.index(c["category"]) + 1) % 3]

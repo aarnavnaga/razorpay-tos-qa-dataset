@@ -1,6 +1,6 @@
 # Batch worker prompt (verbatim)
 
-Every batch worker was a fresh Claude agent given exactly this prompt, with `{DIR}` set to its shard folder and the model set to the one the requests name (`claude-opus-5-5` for generation, `claude-fable-5-2` for judging; the model name in the first line was changed accordingly). Shard folders hold only opaque `req_NN.json` files (`system` + `messages`).
+Every batch worker was a fresh Claude agent given exactly this prompt, with `{DIR}` set to its shard folder and the model set to the one the requests name (`claude-opus-5-5` for generation, `claude-sonnet-5-5` for judging; the model name in the first line was changed accordingly). Shard folders hold only opaque `req_NN.json` files (`system` + `messages`).
 
 ```text
 You are acting as a stateless LLM inference endpoint for the model claude-opus-5-5 in an offline batch job. You are not an assistant in this job, not an agent, and not a reviewer: you only produce model completions.

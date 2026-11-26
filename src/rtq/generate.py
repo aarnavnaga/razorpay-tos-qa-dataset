@@ -138,7 +138,7 @@ def _refused(content: str) -> bool:
 
 
 def _refusal_reason(content: str) -> str:
-    return str((_raw_json(content) or {}).get("category_fit", {}).get("reason", ""))[:300]
+    return str((_raw_json(content) or {}).get("category_fit", {}).get("reason", ""))[:1200]
 
 
 def to_example(cfg: Config, slot: dict, r: dict, index: dict, lock: dict, ex_id: str) -> Example:
