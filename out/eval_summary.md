@@ -199,9 +199,9 @@ The automated evaluation (rubric fail, major/critical severity, or a confirmed s
 
 | group | n | judge pass | mean overall |
 |---|---|---|---|
-| v1 0 first pass | 39 | 32/39 | 4.08 |
-| rescued by recalibration | 17 | 11/17 | 3.88 |
-| needed llm repair or reanchor | 4 | 2/4 | 3.00 |
+| passed validators v1.0 on the first attempt | 39 | 32/39 | 4.08 |
+| failed v1.0, passes after the rule fixes (no regeneration) | 17 | 11/17 | 3.88 |
+| needed an LLM repair turn or a new anchor | 4 | 2/4 | 3.00 |
 
 **Worker independence.** Mean judge `overall` per generation shard ranges from 3 (generate-13) to 4.6 (generate-02) across 15 shards; a shard effect (one worker's context pulling its outputs up or down together) would show up here.
 

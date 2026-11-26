@@ -6,7 +6,21 @@ from pathlib import Path
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
+def _find_root() -> Path:
+    """The repo the user is standing in (RTQ_ROOT, else the nearest parent of the working directory with
+    config/pipeline.yaml), falling back to the source checkout. Using the working directory first means a second
+    clone never reads or writes the outputs of the checkout the package happens to be installed from."""
+    import os
+
+    if os.environ.get("RTQ_ROOT"):
+        return Path(os.environ["RTQ_ROOT"]).resolve()
+    for d in [Path.cwd().resolve(), *Path.cwd().resolve().parents]:
+        if (d / "config" / "pipeline.yaml").exists():
+            return d
+    return Path(__file__).resolve().parents[2]
+
+
+ROOT = _find_root()
 
 
 @dataclass
