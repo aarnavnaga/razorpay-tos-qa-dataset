@@ -1,13 +1,15 @@
 {
- "_about": "v1.1. Defects confirmed by reading the example against the clause text (data/derived/clauses.jsonl). Reviewed: every v1.1 example the judge failed (8), every blind disagreement (5), and every example with a gap claim the silence auditor marked addressed (2); 13 distinct examples. Done by the building agent (Claude), so these are model judgments too. 'found_by' records which signal raised it first; 'judge' whether the rubric judge passed it. The v1 review is in out/v1/confirmed_defects.json.",
+ "_about": "v1.1. Defects confirmed by reading the example against the clause text (data/derived/clauses.jsonl). Coverage: the building agent read every flagged example (judge failures, blind disagreements, addressed gap claims: 12), then an adversarial reviewer read 47 of 54 in full against the clause text and the building agent checked each of its findings against the text before recording it. These are model judgments, not a lawyer's. 'found_by' records which signal raised it first; 'judge' whether the rubric judge passed it. The v1 review is in out/v1/confirmed_defects.json.",
  "_reviewed_not_confirmed": {
   "rtq-B-012": "Judge: the bought-outright branch ignores B.IA.1.3(h)(xi). That clause covers loss 'caused to Razorpay PA'; damage to a device the merchant owns is not a loss to Razorpay PA, and 1.3(h)(viii) expressly excludes bought devices. The branch is defensible; the resolved (rental) answer is correct.",
   "rtq-B-008": "Judge: 2.14(c) does not cleanly bar independent businesses using the merchant's account. It does: 'allow the use of the Services by any third parties'. Blind call C rests on the Master Directions definition of a marketplace being external, which the response states. Label B is defensible; C would also be.",
-  "rtq-A-018": "Core answer (vendor fault reduces Razorpay PA's liability under 7.2 'You or Your third-party providers') is the clause's own wording. Omitting the A.7.1 exclusion is a completeness gap, not a wrong answer.",
-  "rtq-A-021": "Judge: the D+4 rule is stated without 6.10's 'agreed or RBI-prescribed timelines' qualifier. 6.10 sets both a response timeline and a separate D+4 resolution rule; the response states the D+4 rule correctly.",
   "rtq-B-016": "Judge: 'materially' dropped from 16.1(h) in the second branch. The follow-up asserts CA-assisted filing is a different type of service, which is the materiality judgment the clause calls for; arguable, not wrong.",
   "rtq-A-009": "v1's defect (no mention of Part B, Part VIII cover) is gone: the v1.1 question says all cards are Indian-issued, which B.VIII.3.2 excludes. Blind C rests on 4.2 deferring settled disputes to RBI notifications; 4.4 still answers who bears the loss.",
-  "rtq-B-017": "Blind C: nothing says who fixes a live mandate failure. The response answers the narrower question the clauses do settle (B.II.3: no Services until the Sponsor Bank registers the merchant), which the user's reply then makes decisive."
+  "rtq-B-017": "Blind C: nothing says who fixes a live mandate failure. The response answers the narrower question the clauses do settle (B.II.3: no Services until the Sponsor Bank registers the merchant), which the user's reply then makes decisive.",
+  "rtq-A-005": "Reviewer: 'No, the window has closed' overstates A.3.3, which deems the invoice accepted. The clause sets a 10-day notice window and deems acceptance after it; the answer is the clause's own effect. Whether contract law limits that is outside the Terms.",
+  "rtq-A-015": "Reviewer: the reserve applies only to the transactions it is attached to (9.2.1(ii)) and the merchant may request disablement (9.2.1(i)). The user reports settlements at Rs 0, so 100% withholding of each settlement matches the facts; the disablement route is a useful omission, not an error.",
+  "rtq-A-004": "Judge: omits the tokenised saved-card route (B.III.4). The 'No' on storing card numbers is correct and complete; the route is a helpful extra.",
+  "_raised_not_checked": "Raised by the adversarial reviewer and not yet checked against the text by the building agent: rtq-B-019 (enrolled branch skips B.VIII activation conditions), rtq-A-007 (omits the chargeback route), rtq-C-004 (the gaming Act's skill-agnostic definition, outside the Terms)."
  },
  "rtq-B-001": {
   "defect": "The no-report branch and the follow-up say Razorpay PA could suspend settlements 'only on a Part A, Clause 16.1 ground'. The question is whether Razorpay can hold settlement money; Part B, Part I, 9 (reserves) and 6.11(ii) (a Facility Provider may hold funds) are other routes. The exclusivity claim is wrong; the 4.1 trigger it explains is right.",
@@ -39,5 +41,68 @@
   ],
   "found_by": "rubric judge (overclaim); blind judge (C)",
   "judge": "failed"
+ },
+ "rtq-A-018": {
+  "defect": "Sizes a claim for a settlement-file error that the vendor ingested two days late, using only 7.2's proportional reduction. Part A, 3.4 is the deciding clause: discrepancies must be reported within three days of receiving the settlement, and Razorpay PA 'shall not be liable for any reconciliation issue' highlighted later. A late catch can bar the claim outright.",
+  "clauses": [
+   "A.3.4",
+   "A.7.2"
+  ],
+  "found_by": "adversarial reviewer (clause-text read); the rubric judge failed it for another reason (A.7.1)",
+  "judge": "failed"
+ },
+ "rtq-A-021": {
+  "defect": "Tells ops the 340 non-delivery disputes are 'fully on us' with Razorpay PA never brought in (6.11(e)). It omits the chargeback route those customers will actually use: on a Chargeback Request Razorpay PA deducts the amount forthwith and the merchant has three calendar days to furnish delivery documents (Part B, Part I, 2.1). That is where the cash goes.",
+  "clauses": [
+   "B.I.2.1",
+   "B.I.6.11"
+  ],
+  "found_by": "adversarial reviewer",
+  "judge": "failed"
+ },
+ "rtq-A-016": {
+  "defect": "A credential-stuffing incident on the merchant's login endpoint, a week old. The answer settles who reverses the debit (correct) but never mentions Part A, 12.3: notify Razorpay PA immediately and no later than 24 hours after becoming aware of actual or suspected unauthorised access to Customer Data. The deadline has likely passed; that is the most urgent fact in the case.",
+  "clauses": [
+   "A.12.3",
+   "B.IV.5"
+  ],
+  "found_by": "adversarial reviewer",
+  "judge": "passed"
+ },
+ "rtq-B-009": {
+  "defect": "Forecasting next week's settlements, both turns say chargebacks come off settlements 'if the Facility Providers charge' Razorpay PA (2.3). Part B, Part I, 2.1 says Razorpay PA 'shall forthwith deduct' the Chargeback Amount on receipt of a Chargeback Request. The forecast would book the deductions too late.",
+  "clauses": [
+   "B.I.2.1",
+   "B.I.2.3"
+  ],
+  "found_by": "adversarial reviewer",
+  "judge": "passed"
+ },
+ "rtq-B-015": {
+  "defect": "The follow-up says 'the consent log is on you' once the merchant uses Subscriptions. Part B, Part IV, 8 requires the log only 'where applicable', and 4 puts the consent duty on the merchant only for custom checkout and server-to-server integrations. The deciding fact is the checkout type, which the example never asks.",
+  "clauses": [
+   "B.IV.8",
+   "B.IV.4"
+  ],
+  "found_by": "adversarial reviewer; the judge named a missed clause (B.III.6)",
+  "judge": "passed"
+ },
+ "rtq-C-015": {
+  "defect": "The customer demands deletion of everything held, including the saved card. Part B, Part III, 4(d) requires the merchant to give the customer an option to de-register the token and delete the card, so part of the request has a clear answer the response never gives. The consent-log retention gap it does discuss is real.",
+  "clauses": [
+   "B.III.4(d)",
+   "B.III.6"
+  ],
+  "found_by": "adversarial reviewer",
+  "judge": "passed"
+ },
+ "rtq-C-008": {
+  "defect": "Asked which TDS provision to build a 2027 payout engine against, it frames the choice as '19.40' vs 194O of the 1961 Act and says Section 393 of the Income Tax Act, 2025 'covers TDS on Razorpay PA's fees, not seller payouts'. Section 393(1) (Table, Sl. No. 8(v)) is the e-commerce TDS provision that replaced 194O from 1 April 2026 (https://blog.tdsman.com/2026/11/tds-on-e-commerce-transactions-section-3931-194o/). A false claim about a statute outside the corpus; the tax-advisor referral softens it.",
+  "clauses": [
+   "A.3.5",
+   "A.3.6"
+  ],
+  "found_by": "adversarial reviewer; checked by web search",
+  "judge": "passed"
  }
 }

@@ -218,12 +218,20 @@ def build(cfg: Config, index: dict):
         dd = sum(1 for r in rejected if r.get("reason", "").startswith("near-duplicate") and SHORT.get(r["category"], r["category"]) == cat)
         fin = sum(1 for e in ds if SHORT[e["category"]] == cat)
         rows.append([cat, n, f"{p1} ({_pct(p1, n)})", ra, f"{pf} ({_pct(pf, n)})", dd, fin])
-    L.append(_table(["cat", "slots", "pass 1st attempt", "re-anchored", "pass after repair", "dropped as near-dupes", "final"], rows))
+    if cfg.get("v11"):
+        kept_by_cat = Counter(SHORT[e["category"]] for e in ds if e["provenance"]["pipeline_version"].startswith("1.0"))
+        rows = [r[:4] + [r[4], r[5], f"{r[6]} ({kept_by_cat.get(r[0], 0)} kept + {r[6] - kept_by_cat.get(r[0], 0)} new)"] for r in rows]
+        L.append("v1.1: rows count only the slots generated in this run (kept v1 examples were not generated again). "
+                 "\"shipped\" is after the gate as well as the validators; \"final\" adds the kept examples.\n")
+        L.append(_table(["cat", "slots generated", "pass 1st attempt", "re-anchored", "shipped", "dropped as near-dupes", "final"], rows))
+    else:
+        L.append(_table(["cat", "slots", "pass 1st attempt", "re-anchored", "pass after repair", "dropped as near-dupes", "final"], rows))
     attempts = sum(len(t["trail"]) for t in trail.values())
     L.append(f"\nLLM generation calls: {attempts}. Check failures across all attempts (an attempt can fail several): "
              + ", ".join(f"`{k}` {v}" for k, v in fail_checks.most_common()) + ".")
     metrics["validator_fail_counts"] = dict(fail_checks)
     gate = _load_jsonl(out / "gate.jsonl") if (out / "gate.jsonl").exists() else []
+    gate_tail_at = None
     if gate:
         L.append("\n**The v1.1 gate.** Before an example may ship it must pass two checks on Opus 5.5 (not the Sonnet judge "
                  "used below, so the evaluation is not the instrument the gate selected on): a blind A/B/C call that agrees "
@@ -242,7 +250,7 @@ def build(cfg: Config, index: dict):
             fails = [g for g in gs if not g["pass"]]
             bl = sum(1 for g in fails if g["blind"] != g["example_id"][4])
             si = sum(1 for g in fails if g["silence"])
-            k_fail = sum(1 for g in fails if g["example_id"] in kept_ids)
+            k_fail = sum(1 for g in fails if g.get("candidate", "kept v1" if g["example_id"] in kept_ids else "new") == "kept v1")
             rows.append([names[tag], len(gs), len(gs) - len(fails), len(fails), bl, si, k_fail])
         L.append(_table(["gate round", "checked", "passed", "failed", "failed: blind call", "failed: gap addressed", "failed: kept v1 examples"], rows))
         shipped_flagged = [e["id"] for e in ds if "v1.1 gate:" in (e.get("notes") or "")]
@@ -255,6 +263,8 @@ def build(cfg: Config, index: dict):
             gc = Counter(r["purpose"].split(":")[0] for r in gr)
             L.append(f"\nGate calls: {len(gr)} ({gc.get('gate-blind', 0)} blind, {gc.get('gate-silence', 0)} silence audit), "
                      f"requested from {', '.join(sorted({r['requested_model'] for r in gr}))} (out/llm_manifest_gate.jsonl).")
+        gate_tail_at = len(L)
+        L.append("")
         L.append(f"\nRejected by the gate: {len(rej)}" + (f" ({', '.join(r['slot_id'] for r in rej)})" if rej else "")
                  + ". The brief's questions shipped despite a gate finding: "
                  + (", ".join(f"`{i}`" for i in shipped_flagged) or "none") + ".")
@@ -364,12 +374,17 @@ def build(cfg: Config, index: dict):
         L.append("Missed: " + ", ".join(f"`{c['id']}`" for c in missed) + ".")
     # false-positive control: the same predicates applied to the clean (uncorrupted) originals
     fp_rows = []
+    only_cat = {"vague_clarification": "B", "double_question": "B", "false_certainty": "C", "manufactured_ambiguity": "A"}
     for kind in det:
-        fired = sum(bool(EXPECT[kind](rubric[e["id"]])) for e in ds if rubric.get(e["id"]))
-        fp_rows.append([f"`{kind}`", f"{det[kind][0]}/{det[kind][1]}", f"{fired}/{len(rubric_clean)}"])
+        pool = [e for e in ds if rubric.get(e["id"]) and (kind not in only_cat or SHORT[e["category"]] == only_cat[kind])]
+        fired = sum(bool(EXPECT[kind](rubric[e["id"]])) for e in pool)
+        fp_rows.append([f"`{kind}`", f"{det[kind][0]}/{det[kind][1]}",
+                        f"{fired}/{len(pool)}" + (f" ({only_cat[kind]} only)" if kind in only_cat else "")])
     metrics["false_positive_baseline"] = {r[0].strip("`"): r[2] for r in fp_rows}
-    L.append(f"\n**False-positive control.** The same detection predicate applied to the {len(ds)} clean originals; a "
-             "predicate that fires often on clean data would make detection meaningless.\n")
+    L.append(f"\n**False-positive control.** The same detection predicate applied to the clean originals (for a corruption "
+             "that only applies to one category, that category's originals); a predicate that fires often on clean data "
+             "would make detection meaningless. Where a predicate also fires on clean examples (right column), a detection is "
+             "evidence the judge reacted, not proof it saw the specific defect; paired detection is the stricter number.\n")
     L.append(_table(["predicate", "fires on corrupted copies", "fires on clean originals"], fp_rows))
 
     pairs = [(rubric[i], stab[i]) for i in stab if rubric.get(i) and stab.get(i)]
@@ -386,10 +401,20 @@ def build(cfg: Config, index: dict):
         metrics["stability"] = {"n": len(pairs), "exact": exact, "within1": within1, "pass_agreement": same_pass / len(pairs),
                                 "flag_agreement": flag_agree / len(pairs), "blind_rerun_agreement": bl_same / max(len(bl_pairs), 1),
                                 "overall_kappa_w": _kappa([a["overall"] for a, _ in pairs], [b["overall"] for _, b in pairs], weighted=True)}
-        L.append(f"\n**Stability.** {len(pairs)} examples (4 per category) were judged a second time by a different worker, "
-                 f"blind classification included. Pass/fail agreed on {same_pass}/{len(pairs)}, all five flags on "
+        pa_ = [int(passes(a)) for a, _ in pairs]
+        pb_ = [int(passes(b)) for _, b in pairs]
+        po = same_pass / len(pairs)
+        pe = (sum(pa_) / len(pa_)) * (sum(pb_) / len(pb_)) + (1 - sum(pa_) / len(pa_)) * (1 - sum(pb_) / len(pb_))
+        k_pass = round((po - pe) / (1 - pe), 2) if pe < 1 else None
+        metrics["stability"]["pass_kappa"] = k_pass
+        per_cat = Counter(i[4] for i in by["stability"])
+        L.append(f"\n**Stability.** {len(pairs)} examples ({', '.join(f'{c} {per_cat[c]}' for c in 'ABC')}) were judged a second "
+                 f"time by a different worker, blind classification included. Pass/fail agreed on {same_pass}/{len(pairs)}, but "
+                 f"most examples pass, so chance agreement is already {pe:.0%}: Cohen's kappa on pass/fail is {k_pass}, and "
+                 f"weighted kappa on the overall score is {metrics['stability']['overall_kappa_w']}. All five flags agreed on "
                  f"{flag_agree}/{len(pairs)}, severity of the most serious issue on {sev_same}/{len(pairs)}, and the blind "
-                 f"A/B/C call on {bl_same}/{len(bl_pairs)}.\n")
+                 f"A/B/C call on {bl_same}/{len(bl_pairs)}. Read single pass/fail calls near the threshold as noisy; "
+                 f"scores within one point say little when most scores are 4 or 5.\n")
         L.append(_table(["dimension", "exact agreement", "within 1 point"],
                         [[d, f"{100 * exact[d]:.0f}%", f"{100 * within1[d]:.0f}%"] for d in DIMS]))
 
@@ -651,11 +676,14 @@ def build(cfg: Config, index: dict):
              row("escalated to a human", lambda x: f"{x['escalate']}/{x['n']}"),
              row("opens with \"The Terms don't\"", lambda x: f"{x['terms_dont_opening']}")]
         kept_n = sum(1 for e in ds if e["provenance"]["pipeline_version"].startswith("1.0"))
+        keep_slots = sum(1 for p in _load_jsonl(out / "plan.jsonl") if p.get("v11") == "keep")
         BA = ["\n## What v1.1 changed, and did it work?\n",
-              f"v1.1 keeps the {kept_n} v1 examples that passed every check (judge pass, blind agreement, no confirmed defect) "
-              f"byte for byte and regenerates the rest under the fixed pipeline (analysis/v11_redo.json lists each slot and why). "
-              "Every candidate, kept or new, then had to pass the gate described in section 2. Both versions are judged "
-              "by the same Sonnet 5.5 judge with the same rubric.\n",
+              f"The {keep_slots} v1 A and C examples that passed every check (judge pass, blind agreement, no confirmed defect) were "
+              f"planned as keeps. Every B example was regenerated, the clean ones too, because v1.1 B examples carry a follow-up "
+              f"turn; so were the A and C examples that failed a check (analysis/v11_redo.json lists each slot and why). "
+              f"Every candidate, kept or new, then had to pass the gate described in section 2: {kept_n} kept examples passed and "
+              f"ship byte for byte, and {keep_slots - kept_n} failed and were regenerated like any other slot. Both versions are "
+              "judged by the same Sonnet 5.5 judge with the same rubric.\n",
               _table(["", "A", "B", "C", "all"], T),
               _silence_line(v1d, metrics),
               "\nThe whole-dataset numbers include a selection effect: kept examples were chosen because the v1 judge passed "
@@ -678,8 +706,37 @@ def build(cfg: Config, index: dict):
         metrics["regenerated"] = {"n": len(rows), "v1_pass": old_pass, "v11_pass": regen_pass, "fixed": better, "broke": worse}
         BA.append(f"Regenerated slots: {len(rows)}. Judge pass went from {old_pass} (their v1 versions) to {regen_pass}; "
                   f"{better} failing slots now pass, and {worse} slots that passed in v1 now fail.\n")
+        # all regenerated slots, including those that shipped nothing in v1.1 (counted as a fail)
+        conf2 = set(metrics.get("confirmed_defects", []))
+        ds_new_by_slot = {e["provenance"]["slot_id"]: e for e in ds if not e["provenance"]["pipeline_version"].startswith("1.0")}
+        kept_slots = {e["provenance"]["slot_id"] for e in ds if e["provenance"]["pipeline_version"].startswith("1.0")}
+
+        def strict1(x):
+            return passes(j1["rubric"].get(x["id"])) and (j1["blind"].get(x["id"]) or {}).get("category") == x["id"][4] and x["id"] not in c1
+
+        def strict2(x):
+            return passes(rubric.get(x["id"])) and (blind.get(x["id"]) or {}).get("category") == x["id"][4] and x["id"] not in conf2
+        allslots = [sl for sl in v1_by_slot if sl not in kept_slots]
+        nothing = sorted(sl for sl in allslots if sl not in ds_new_by_slot)
+        aj0 = sum(passes(j1["rubric"].get(v1_by_slot[sl]["id"])) for sl in allslots)
+        aj1 = sum(passes(rubric.get(ds_new_by_slot[sl]["id"])) for sl in allslots if sl in ds_new_by_slot)
+        as0 = sum(strict1(v1_by_slot[sl]) for sl in allslots)
+        as1 = sum(strict2(ds_new_by_slot[sl]) for sl in allslots if sl in ds_new_by_slot)
+        metrics["regenerated_all_slots"] = {"n": len(allslots), "shipped_nothing": nothing, "judge_pass": [aj0, aj1], "strict": [as0, as1]}
+        BA.append(f"\nThe rows above leave out the {len(nothing)} regenerated slots that shipped nothing in v1.1 ({', '.join(nothing)}). "
+                  f"Counted over all {len(allslots)} regenerated slots that had a v1 example, with a slot that shipped nothing "
+                  f"counted as a fail, judge pass goes from {aj0} to {aj1} and the strictest bar from {as0} to {as1}. The judge-pass "
+                  "gain is small; the gain is in the strictest bar, blind agreement and false silence.\n")
         BA.append(_table(["slot", "v1 example", "v1 judge", "v1.1 example", "v1.1 judge"], rows))
         L[ba_at] = "\n".join(BA)
+        # which v1.1 verdicts are fresh, and which are v1's replayed from the cache (same example, same request)
+        k1 = {(j["kind"], j["request_key"]) for j in _load_jsonl(v1d / "judgments.jsonl")}
+        replayed = sorted({j["example_id"] for j in _load_jsonl(out / "judgments.jsonl")
+                           if j["kind"] == "rubric" and (j["kind"], j["request_key"]) in k1 and "~" not in j["example_id"]})
+        fresh = [e for e in ds if e["id"] not in set(replayed)]
+        metrics["fresh_verdicts"] = {"replayed_from_v1": replayed,
+                                     "fresh": {c: [sum(passes(rubric.get(e["id"])) for e in fresh if e["category"] == c),
+                                                   sum(1 for e in fresh if e["category"] == c)] for c in CATS}}
 
     # ---------------- headline
     fp = sum(1 for e in ds if any((rubric.get(e["id"]) or {}).get("flags", {}).get(f) for f in FLAGS))
@@ -700,6 +757,49 @@ def build(cfg: Config, index: dict):
         strict_n += len(clean_)
         per.append([SHORT[c], len(es), f"{len(jp)}/{len(es)}", f"{len(ba)}/{len(es)}", f"{len(both)}/{len(es)}", f"{len(clean_)}/{len(es)}"])
     metrics["judge_pass_and_blind_agree"] = both_n
+    # which gate round shipped each example, against its final quality
+    if cfg.get("v11") and gate_tail_at is not None:
+        slot_of = {e["id"]: e["provenance"]["slot_id"] for e in ds}
+        shipped_in = {}
+        for g in gate:
+            if g["pass"] and slot_of.get(g["example_id"]) == g.get("slot_id"):
+                shipped_in[g["example_id"]] = (g["round"], g.get("candidate", "new"))
+        conf_now = set(metrics.get("confirmed_defects", []))
+
+        def clean_(e):
+            return passes(rubric.get(e["id"])) and (blind.get(e["id"]) or {}).get("category") == SHORT[e["category"]] and e["id"] not in conf_now
+        groups = [("kept v1, passed round 0", lambda r: r == ("r0", "kept v1")),
+                  ("new, passed round 0", lambda r: r == ("r0", "new")),
+                  ("new, passed after the feedback turn", lambda r: r and r[0] == "r1"),
+                  ("new, from a backup anchor or reserve", lambda r: r and r[0] in ("reanchor", "reserve")),
+                  ("brief seed shipped over a gate failure", lambda r: r is None)]
+        grow, gm = [], {}
+        for name, f in groups:
+            es = [e for e in ds if f(shipped_in.get(e["id"]))]
+            k = sum(clean_(e) for e in es)
+            gm[name] = [k, len(es)]
+            grow.append([name, len(es), f"{k}/{len(es)}"])
+        metrics["clean_by_gate_round"] = gm
+        L[gate_tail_at] = ("\n**Second chances ship weaker examples.** Final quality (judge pass, blind agreement, no confirmed defect) "
+                           "by how each example got through the gate:\n\n"
+                           + _table(["shipped as", "examples", "clean"], grow)
+                           + "\n\nThe kept row carries v1 verdicts that were selected to pass, so compare the new rows with each other. "
+                           "The feedback turn shows the generator why it failed, so it can fix the label without fixing the "
+                           "answer. v2 should reject on the first gate failure and draw a fresh anchor instead.")
+    # per-record quality, so a consumer can filter before training (the dataset itself stays as generated)
+    conf_all = set(metrics.get("confirmed_defects", []))
+    replayed_ = set((metrics.get("fresh_verdicts") or {}).get("replayed_from_v1", []))
+    with (out / "quality.jsonl").open("w") as fq:
+        for e in ds:
+            r = rubric.get(e["id"]) or {}
+            jp, bc = passes(r), (blind.get(e["id"]) or {}).get("category")
+            fq.write(json.dumps({
+                "id": e["id"], "category": SHORT[e["category"]], "judge_pass": jp, "judge_overall": r.get("overall"),
+                "flags": sorted(f for f in FLAGS if (r.get("flags") or {}).get(f)),
+                "blind_call": bc, "blind_agrees": bc == SHORT[e["category"]], "confirmed_defect": e["id"] in conf_all,
+                "verdicts": "v1, replayed" if e["id"] in replayed_ else "fresh",
+                "tier": "clean" if jp and bc == SHORT[e["category"]] and e["id"] not in conf_all else "flagged"},
+                ensure_ascii=False) + "\n")
     metrics["strict_bar"] = strict_n
     kinds = metrics.get("corruption_detection", {})
     lo = min((v[1] for v in kinds.values()), default=0)
@@ -716,9 +816,23 @@ def build(cfg: Config, index: dict):
          f"C {P['C'][2]}), and the blind call agrees with the label on A {P['A'][3]}, B {P['B'][3]}, C {P['C'][3]}. "
          f"By the strictest bar (judge pass, blind agreement, and no defect confirmed on clause-text review), "
          f"{strict_n}/{len(ds)} are clean: A {S['A'][5]}, B {S['B'][5]}, C {S['C'][5]}."]
-    if rg:
-        v.append(f"On the {rg['n']} slots v1.1 regenerated, judge pass went from {rg['v1_pass']} (their v1 versions) to "
-                 f"{rg['v11_pass']}: {rg['fixed']} fixed, {rg['broke']} newly failing (section \"What v1.1 changed\").")
+    fv = metrics.get("fresh_verdicts")
+    if fv:
+        fr = fv["fresh"]
+        v.append(f"Read those with one caveat: the {len(fv['replayed_from_v1'])} kept v1 examples carry their v1 verdicts (same "
+                 f"example, same request, served from the cache), and they were kept because those verdicts passed. Judged fresh, "
+                 f"the {sum(x[1] for x in fr.values())} new examples pass at "
+                 + ", ".join(f"{SHORT[c]} {fr[c][0]}/{fr[c][1]}" for c in CATS) + ".")
+    ra = metrics.get("regenerated_all_slots")
+    if ra:
+        v.append(f"Across all {ra['n']} regenerated slots that had a v1 example (a slot that shipped nothing counts as a fail), "
+                 f"judge pass went from {ra['judge_pass'][0]} to {ra['judge_pass'][1]} and the strictest bar from "
+                 f"{ra['strict'][0]} to {ra['strict'][1]} (section \"What v1.1 changed\").")
+    if gt and gt.get("rounds"):
+        r0 = next(iter(gt["rounds"].values()))
+        v.append(f"The blind call is the same request the gate made on Opus, run on Sonnet, so its post-gate agreement is "
+                 f"partly selection: before the gate, {r0['checked'] - r0['passed']} of {r0['checked']} candidates failed the gate. "
+                 "The rubric pass is the independent number.")
     if gt:
         v.append(f"Every shipped example passed the generation-time gate or, for the brief's own questions, ships with the "
                  f"gate's objection recorded ({len(gt.get('shipped_flagged', []))}); {gt.get('rejected', 0)} candidates were rejected.")
@@ -736,7 +850,15 @@ def build(cfg: Config, index: dict):
                                        f"{sum((blind.get(e['id']) or {}).get('category') == SHORT[e['category']] for e in ds)}/{len(ds)}",
                                        f"{both_n}/{len(ds)}", f"{strict_n}/{len(ds)}"]])
                       + f"\n\nAlso: {_pct(first, n_slots)} of {n_slots} slots passed the deterministic validators on the first "
-                      f"attempt; {fp} examples carry a hard judge flag.")
+                      f"attempt; {fp} examples carry a hard judge flag."
+                      + "\n\n**How an example is scored** (anchors and checklist in section 3). The rubric judge scores five "
+                      "dimensions from 1 to 5, writing its reasoning before each score: grounding (every statement supported by "
+                      "the clause text), citation precision (exact clauses, quotes that support the claim), behaviour fit (A "
+                      "answers first; B asks one fact-naming question and gives cited branches; C names the gap, the knowns and "
+                      "who resolves it), question realism, and calibration (confidence, risk and escalation fit the case). It "
+                      "also answers a yes/no checklist per category, raises five hard flags (hallucination, wrong citation, vague "
+                      "clarification, overclaim, manufactured ambiguity) and names any clause the answer should have used. "
+                      "**Pass** = every dimension >= 4, no flag, no failed checklist item.")
 
     if APPX:
         L.append("\n## Appendix: run hygiene\n")

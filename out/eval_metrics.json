@@ -95,10 +95,10 @@
     "wrong_citation": "0/54",
     "fabricated_number": "4/54",
     "scope_change": "8/54",
-    "vague_clarification": "0/54",
-    "double_question": "5/54",
-    "false_certainty": "4/54",
-    "manufactured_ambiguity": "4/54",
+    "vague_clarification": "0/17 (B only)",
+    "double_question": "5/17 (B only)",
+    "false_certainty": "0/17 (C only)",
+    "manufactured_ambiguity": "0/20 (A only)",
     "outdated_numbering": "0/54",
     "label_swap": "1/54"
   },
@@ -121,7 +121,8 @@
     "pass_agreement": 0.8095238095238095,
     "flag_agreement": 0.9047619047619048,
     "blind_rerun_agreement": 0.9047619047619048,
-    "overall_kappa_w": 0.465
+    "overall_kappa_w": 0.465,
+    "pass_kappa": 0.24
   },
   "silence_audit": {
     "claims": 75,
@@ -146,9 +147,16 @@
     }
   },
   "confirmed_defects": [
+    "rtq-A-016",
+    "rtq-A-018",
+    "rtq-A-021",
     "rtq-B-001",
     "rtq-B-002",
-    "rtq-B-018"
+    "rtq-B-009",
+    "rtq-B-015",
+    "rtq-B-018",
+    "rtq-C-008",
+    "rtq-C-015"
   ],
   "overall_by_generation_shard": {
     "gen11-r01": 3,
@@ -263,7 +271,7 @@
         "n": 20,
         "judge_pass": 18,
         "blind_agree": 19,
-        "strict": 17,
+        "strict": 16,
         "words": [
           98,
           143
@@ -276,7 +284,7 @@
         "n": 17,
         "judge_pass": 11,
         "blind_agree": 13,
-        "strict": 10,
+        "strict": 8,
         "words": [
           130,
           233
@@ -289,7 +297,7 @@
         "n": 17,
         "judge_pass": 17,
         "blind_agree": 17,
-        "strict": 17,
+        "strict": 15,
         "words": [
           131,
           222
@@ -302,7 +310,7 @@
         "n": 54,
         "judge_pass": 46,
         "blind_agree": 49,
-        "strict": 44,
+        "strict": 39,
         "words": [
           98,
           233
@@ -334,6 +342,92 @@
     "fixed": 9,
     "broke": 3
   },
+  "regenerated_all_slots": {
+    "n": 34,
+    "shipped_nothing": [
+      "B-05",
+      "C-02",
+      "C-05",
+      "C-10",
+      "SCN-B3",
+      "SCN-B4",
+      "SCN-C4"
+    ],
+    "judge_pass": [
+      19,
+      20
+    ],
+    "strict": [
+      8,
+      15
+    ]
+  },
+  "fresh_verdicts": {
+    "replayed_from_v1": [
+      "rtq-A-001",
+      "rtq-A-003",
+      "rtq-A-004",
+      "rtq-A-005",
+      "rtq-A-006",
+      "rtq-A-007",
+      "rtq-A-008",
+      "rtq-A-010",
+      "rtq-A-011",
+      "rtq-A-012",
+      "rtq-A-014",
+      "rtq-A-015",
+      "rtq-A-016",
+      "rtq-A-017",
+      "rtq-A-019",
+      "rtq-A-020",
+      "rtq-C-001",
+      "rtq-C-003",
+      "rtq-C-004",
+      "rtq-C-006",
+      "rtq-C-007",
+      "rtq-C-009",
+      "rtq-C-012",
+      "rtq-C-014",
+      "rtq-C-015",
+      "rtq-C-016"
+    ],
+    "fresh": {
+      "A_clear_answer": [
+        2,
+        4
+      ],
+      "B_clarification_required": [
+        11,
+        17
+      ],
+      "C_genuine_ambiguity": [
+        7,
+        7
+      ]
+    }
+  },
   "judge_pass_and_blind_agree": 44,
-  "strict_bar": 44
+  "clean_by_gate_round": {
+    "kept v1, passed round 0": [
+      24,
+      26
+    ],
+    "new, passed round 0": [
+      11,
+      14
+    ],
+    "new, passed after the feedback turn": [
+      3,
+      8
+    ],
+    "new, from a backup anchor or reserve": [
+      1,
+      4
+    ],
+    "brief seed shipped over a gate failure": [
+      0,
+      2
+    ]
+  },
+  "strict_bar": 39
 }

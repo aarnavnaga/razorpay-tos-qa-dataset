@@ -422,7 +422,10 @@ def run_v11(cfg: Config, llm: LLM, slots: list[dict], index: dict) -> dict:
         g = _run_gate(cfg, llm, exs, index, tag) if exs else {}
         if g is None:
             return None
-        log["rounds"][tag] = {status[sid]["id"]: {k: v for k, v in g[status[sid]["id"]].items() if k != "keys"} for sid in sids}
+        log["rounds"][tag] = {status[sid]["id"]: {"slot_id": sid,
+                                                  "candidate": "kept v1" if status[sid]["status"] == "kept" else "new",
+                                                  **{k: v for k, v in g[status[sid]["id"]].items() if k != "keys"}}
+                              for sid in sids}
         for sid in sids:
             gate_keys.extend(g[status[sid]["id"]]["keys"])
         return {sid: (g[status[sid]["id"]], ex) for sid, ex in zip(sids, exs)}

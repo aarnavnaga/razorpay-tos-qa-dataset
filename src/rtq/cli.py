@@ -91,7 +91,7 @@ def cmd_report(cfg: Config, args):
 def cmd_export(cfg: Config, args):
     from . import export
 
-    path = export.export(cfg, _index(cfg), args.format)
+    path = export.export(cfg, _index(cfg), args.format, args.split)
     print(f"[export] wrote {path.relative_to(cfg.root)}")
 
 
@@ -189,6 +189,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("report", help="write out/eval_summary.md from dataset + judgments").set_defaults(fn=cmd_report)
     s = sub.add_parser("export", help="training exports: sft (messages as shipped) or rag (clause window in the system turn)")
     s.add_argument("--format", choices=["sft", "rag"], default="rag")
+    s.add_argument("--split", choices=["all", "clean"], default="all", help="clean: only examples out/quality.jsonl marks clean")
     s.set_defaults(fn=cmd_export)
     s = sub.add_parser("batch-record", help="attribute a worker's raw responses to the model that wrote them")
     s.add_argument("--shard", required=True)

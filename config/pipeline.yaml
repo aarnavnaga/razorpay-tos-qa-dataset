@@ -37,7 +37,7 @@ validation:
   max_response_words: 260
 
 judge:
-  model: claude-sonnet-5-5    # deliberately a different model from the generator (lighter on plan usage than Fable)
+  model: claude-sonnet-5-5    # deliberately a different model from the generator
   temperature: 0.0
   max_tokens: 2500
   corruption_sample: 50       # v1.1: 5 per defect type (v1: 31, 2 to 4 per type)
