@@ -47,7 +47,7 @@ objection recorded in `notes`; relabelling B2 as C is the first thing I would ch
 
 How to read it:
 
-- **Kept examples carry v1 verdicts.** v1 (tag `v1.0`, frozen in `out/v1/`) was generated, judged and picked
+- **Kept examples carry v1 verdicts.** v1 (commit `af05928`, frozen in `out/v1/`) was generated, judged and picked
   apart. v1.1 kept its 26 clean A and C examples byte for byte and regenerated everything else. A kept example's
   verdict is its v1 verdict, served from the cache, so the "new examples only" row is the fresh measurement.
 - **v1.1's gain is in quality, not pass rate.** Across all 34 regenerated slots (a slot that shipped nothing counts
@@ -126,7 +126,7 @@ python -m rtq export --format rag --split clean   # optional: training export (c
 `snapshot` and `ingest` run first, and the Terms page unchanged since the pinned capture (26 November 2026). If
 Razorpay has edited it, `ingest` stops and writes `out/drift_report.json` listing the changed clauses;
 `--allow-drift` continues, and every example whose cited clause changed is detectable through its per-citation
-`clause_sha256`. The v1 run is reproducible from tag `v1.0`. The live `anthropic` backend is tested against a
+`clause_sha256`. The v1 run is reproducible from commit `af05928`. The live `anthropic` backend is tested against a
 stub client and the `openai` backend is untested; the shipped run used the batch backend described below.
 
 ## Determinism and seeds

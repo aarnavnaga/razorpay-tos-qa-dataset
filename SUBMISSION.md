@@ -21,7 +21,7 @@ record in `out/dataset.jsonl` (`out/quality.jsonl` says which are clean), the ev
 committed response cache. Without them, `python -m pytest` runs 31 of the 35 tests (4 need the Terms snapshot),
 and every output can be read as committed.
 
-**Versions.** This is v1.1. v1 is tag `v1.0`, frozen in `out/v1/` with its own evaluation and worst three; v1.1
+**Versions.** This is v1.1. v1 is commit `af05928`, frozen in `out/v1/` with its own evaluation and worst three; v1.1
 is what those findings changed, and the eval summary's section "What v1.1 changed, and did it work?" compares them
 slot by slot.
 
