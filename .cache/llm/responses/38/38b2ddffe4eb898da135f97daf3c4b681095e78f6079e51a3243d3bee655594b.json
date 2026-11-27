@@ -1,0 +1,14 @@
+{
+ "key": "38b2ddffe4eb898da135f97daf3c4b681095e78f6079e51a3243d3bee655594b",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-B-003:main",
+ "temperature": 0.0,
+ "seed": 173434827,
+ "content": "{\"reasoning\": \"Part A clause 3.1 says that for RuPay debit cards and UPI transactions of INR 2000 or less, the platform fee comprises zero MDR and only a technology fee, so the report line is expected for those transactions. The user does not say which payment instrument or what amount the flagged transactions were, and that decides the outcome: if they are RuPay debit or UPI at or under INR 2000, zero MDR plus technology fee is what the clause describes; if they are another instrument or a larger UPI amount, clause 3.1 does not explain the zero MDR and it is worth querying. The other clauses (invoice disputes, taxes, fee credits) do not bear on the question.\", \"category\": \"B\", \"decisive_fact\": \"The payment instrument and amount of the flagged transactions, i.e. whether they are RuPay debit card or UPI transactions of INR 2000 or less.\", \"ambiguity_type\": null, \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T02:30:13Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-21",
+ "fulfilled_at": "2026-11-27T02:25:41Z",
+ "latency_s": 0.0
+}

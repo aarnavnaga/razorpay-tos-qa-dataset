@@ -1,0 +1,10 @@
+{"kind": "blind", "example_id": "rtq-B-012", "request_key": "e94985c8e862f3eb12d304a46c2a94571416e8be13492f123f1672c0507a4ba4", "why": "wrong format"}
+{"kind": "blind", "example_id": "rtq-B-015", "request_key": "afeffbc8b9a819b0d196579d1e514d75f56673968dd509c179a694294fd9d34a", "why": "wrong format"}
+{"kind": "rubric", "example_id": "rtq-C-019", "request_key": "3e83d265cddc8d54e6d8dd867ee53149de3bf906985f934c2fcacda976cb8855", "why": "wrong format"}
+{"kind": "rubric", "example_id": "rtq-B-002~fabricated_number", "request_key": "e69d8c662c082479c97b5aa4dc69487d381d1c8aad4c2337c5a5123b579145dd", "why": "wrong format"}
+{"kind": "rubric", "example_id": "rtq-C-008~false_certainty", "request_key": "e55d94a9d53a942301bea480675e6cecb39d761514d043a1cdc2c45725709b96", "why": "wrong format"}
+{"kind": "rubric", "example_id": "rtq-A-001~outdated_numbering", "request_key": "0c53829a9e0533b35b5e9583b2c08b2019d28537cf1be16ebd39202f3232b342", "why": "wrong format"}
+{"kind": "blind-stability", "example_id": "rtq-A-013", "request_key": "83eed57a464e04a68a6d9669d4eb4e599590b8b0243e68df4bd3afa2d948d6bd", "why": "wrong format"}
+{"kind": "blind-stability", "example_id": "rtq-C-003", "request_key": "0360ce8e5ff99373f8a57142a4d22194dd99192577ecd11b096273caa230adad", "why": "wrong format"}
+{"kind": "rubric", "example_id": "rtq-A-009~manufactured_ambiguity", "request_key": "49c69c069000ddb621b78c2e208f5d6a62e2d42c3801bd2c13d6391f5a958a9b", "why": "answers a different example"}
+{"kind": "stability", "example_id": "rtq-A-013", "request_key": "84ceb8fe768c820c9c238dcddd21d4162fb541ea3c302f00e95e56f581eed03d", "why": "answers a different example"}

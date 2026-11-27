@@ -1,16 +1,8 @@
 {
  "SEED-A1": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "B.I.3.4"
-    ],
-    "attempt": 0,
-    "request_key": "17bd7e22b16d55d22a2177ef3cab5418ca365daf24524d7d2c030dee16bfa1ba",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "SEED-A2": {
   "status": "passed",
@@ -20,20 +12,11 @@
      "B.I.3.5"
     ],
     "attempt": 0,
-    "request_key": "dac2f17f2ec21f8b7ab41b6e7a341df243b46803c97489e423f07a88351e22f0",
-    "failed": {
-     "category_fit": "Part B, Part I, Clause 3.5 covers only payments that are late authorized but not captured, and says Razorpay PA \"may\" initiate auto-refund, so it does not answer explicitly and unconditionally what happens to any uncaptured UPI payment. The answer depends on whether the payment was late authorized, and for other uncaptured payments the clauses are silent, so it fits neither A nor a clean B; answering it as A would drop the clause's qualifier and turn a power into a promise."
-    }
-   },
-   {
-    "anchors": [
-     "B.I.3.5"
-    ],
-    "attempt": 1,
-    "request_key": "e131f4095b7ba3d4a12e0e9db78cc910352e35a2bfd7d3aa5c76bce238f6f03c",
+    "request_key": "4d9d06b815359672aeffe3b44737024a4241f07a7eeff6616c781c53797a97a2",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r0"
  },
  "SEED-B1": {
   "status": "passed",
@@ -43,10 +26,31 @@
      "B.I.4.1"
     ],
     "attempt": 0,
-    "request_key": "0d2ce920be30716869bc65b240f0930e886d35f7e6f0c55f8c356a4263d44727",
+    "request_key": "cda88f7542747420746a505dc562c920e59d5562267848ef37c392fcc1ed8b09",
+    "failed": {
+     "structure": "branch 2 relies on B.I.4.1, which is subject to B.I.2.1, but B.I.2.1 is presented as applying only in branch 1"
+    }
+   },
+   {
+    "anchors": [
+     "B.I.4.1"
+    ],
+    "attempt": 1,
+    "request_key": "fe4fb5e0b7f23181e74bb519170048182fe0e817ad79a3482aaef712bb63b754",
     "failed": {}
+   },
+   {
+    "anchors": [
+     "B.I.4.1"
+    ],
+    "attempt": "gate1",
+    "request_key": "3bf398effb33a33b322731fe881955c0d4ea990579ccfe4a8e6626d7baa5e30c",
+    "failed": {
+     "category_fit": "Not a B: the core answer to \"can Razorpay hold our settlement money?\" is yes whichever channel the complaint came through, because Part B, Part I, Clause 4.1 entitles Razorpay PA to suspend settlements once a Facility Provider intimates the unauthorised-debit report, and Part A, Clause 16.1 independently lets it suspend settlement immediately on its opinion of pending or anticipated disputes or suspicious circumstances. Whether the bank has reported it only changes which clause is the basis, so this anchor and question are an A, and the pipeline should pick another anchor for B."
+    }
    }
-  ]
+  ],
+  "gate": "failed-shipped"
  },
  "SEED-B2": {
   "status": "passed",
@@ -57,76 +61,47 @@
      "B.I.4.3"
     ],
     "attempt": 0,
-    "request_key": "6b6376f62297a81262eedfacbfb9d3dd2b5a37e3ac680045e8ddae22bb91a1c8",
+    "request_key": "d0908ca66e89468b5663def546789b0cb8f8a83ec5607e50fa73022b9250f31c",
     "failed": {}
+   },
+   {
+    "anchors": [
+     "B.I.4.2",
+     "B.I.4.3"
+    ],
+    "attempt": "gate1",
+    "request_key": "30706a7fb0c85c53bf4260a887da4934b38f73ef941909885a273e9da1bf5d02",
+    "failed": {
+     "category_fit": "This is not B. Clause 4.2 governs every fraud amount already settled, and Clause 4.3 is expressly subject to it, so with or without a chargeback the outcome turns on RBI notifications whose content is not in the Terms. Knowing whether a chargeback was raised only adds the Clause 2.1 steps on top; it does not settle what happens, so a careful reader would treat this as C (external_reference), not B."
+    }
    }
-  ]
+  ],
+  "gate": "failed-shipped"
  },
  "SEED-C1": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "A.14.10",
-     "A.17(xiv)"
-    ],
-    "attempt": 0,
-    "request_key": "89219e174eaf7f0043f8520e9b49822f8bc7c2f86dd5f569654c497f7f81c6c9",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "SEED-C2": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "A.16.1"
-    ],
-    "attempt": 0,
-    "request_key": "6293632084256043fcff5ccd00680a0ddb847076db98b991510452cca772d37c",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "SCN-A1": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "A.12.4"
-    ],
-    "attempt": 0,
-    "request_key": "8e568fd921388bb27da076896fd6d6ecceb0f339a89f140ad0c00755920d630c",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "SCN-A2": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "A.3.3"
-    ],
-    "attempt": 0,
-    "request_key": "f0c4d33b66bab56e3992b36d5f4c1e7b6605c140b8ae6f819ea33b0cab93ee33",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "SCN-A3": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "B.I.2.6"
-    ],
-    "attempt": 0,
-    "request_key": "f30e5270afc387898176a58904ffe330f1ea6a0690d0ae2f5b2a759813006f17",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "SCN-B0": {
   "status": "passed",
@@ -136,10 +111,11 @@
      "A.3.1"
     ],
     "attempt": 0,
-    "request_key": "4467806de2ab8632bb82231d855016959668654837495f8e6c76eb8496acae1c",
+    "request_key": "bddff8543431c8dd56c4cab5d2cfcbba42c8078abf8d61c3c474173b3b0869dd",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r0"
  },
  "SCN-B1": {
   "status": "passed",
@@ -150,10 +126,11 @@
      "B.I.2.4"
     ],
     "attempt": 0,
-    "request_key": "abc2c5c71f18f47e626e5786fae5580b4d28a52d541a4f4294ca0a06ebe6bce3",
+    "request_key": "2e48153e61f241035e213d9883a83f981965ee35e4d7eadc4fada908428177ce",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r0"
  },
  "SCN-B2": {
   "status": "passed",
@@ -163,13 +140,14 @@
      "B.III.4"
     ],
     "attempt": 0,
-    "request_key": "5e9909e78e131455a91c3b6531eae4c579b7f9025d230061b10513cd0b29e301",
+    "request_key": "bd76d32cd5457271f7d2cbdf12a9f12bc1183b87f7ab42cf869ce9dda3149ca0",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r0"
  },
  "SCN-B3": {
-  "status": "passed",
+  "status": "rejected",
   "trail": [
    {
     "anchors": [
@@ -177,13 +155,16 @@
      "B.I.1.2"
     ],
     "attempt": 0,
-    "request_key": "c2749cb2a35619335437c1157b82030f183ff2d4e6776846d0f7278b3f9980d5",
-    "failed": {}
+    "request_key": "feede71b3f354831ff9d8238ffa675cd235bfd8c769d53b5fabe6f8990a3619b",
+    "failed": {
+     "category_fit": "The brief's decisive fact is whether the merchant has a separately executed offline agreement addressing settlement timelines, which is the generic separate-agreement question the test excludes: A.16.2 applies to every question, and the rule that actually answers this one, B.I.1.2, leaves no unstated fact for domestic payments (5 days from receipt of the Transaction Amount in the Escrow Account). If the user instead states that a signed agreement expressly sets T+2, A.16.2 answers it outright, making it an A, not a B."
+    }
    }
-  ]
+  ],
+  "gate": null
  },
  "SCN-B4": {
-  "status": "passed",
+  "status": "rejected",
   "trail": [
    {
     "anchors": [
@@ -191,10 +172,22 @@
      "B.I.3.5"
     ],
     "attempt": 0,
-    "request_key": "2cebd68f0ad60bf2d48424c6f17c775f06f7f39538d26f966c020db1fd6c7b04",
+    "request_key": "1372cdb7f1706e66c329fcad7348b7407bccca1e70f985c57dba1794f7083ce8",
     "failed": {}
+   },
+   {
+    "anchors": [
+     "B.I.1.7",
+     "B.I.3.5"
+    ],
+    "attempt": "gate1",
+    "request_key": "15456c3549b9356585383b533b91f6d3fd06d33a1ebb02e77307dad536ff1edb",
+    "failed": {
+     "category_fit": "Not a B: Clause 3.5 only says Razorpay PA \"may\" auto-refund payments that are late authorized but not captured, so that anchor branch gives no definite answer on who refunds or whether the merchant must act, and on the push-or-wait question the Clause 1.7 and Clause 3.5 branches both land on \"not you\", leaving Clauses 3.1 and 3.2 (not anchors) as the only branch with a different action. With one anchor branch resting on a discretionary power and \"late authorized\" undefined, the honest reading of these anchors is C, so the pipeline should pick another anchor for B."
+    }
    }
-  ]
+  ],
+  "gate": null
  },
  "SCN-C1": {
   "status": "passed",
@@ -204,75 +197,56 @@
      "B.I.4.5"
     ],
     "attempt": 0,
-    "request_key": "e3b1f0cdae9690528bd74e206290cc4b2514416462756135426e166bda349897",
+    "request_key": "89a68562d1e75688512b90a6098e6d29fd9d58c32bd095ba592ae510f58555b4",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r0"
  },
  "SCN-C2": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "A.17(xxxvii)"
-    ],
-    "attempt": 0,
-    "request_key": "a439157697be5c7cddb25731dd0417307b4cc8e37dc0f6038448ae5ec2265ef2",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "SCN-C3": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "A.14.10"
-    ],
-    "attempt": 0,
-    "request_key": "0790f8aa8021f266508f2885644883434d2cf8540467aad9fd97b0b68701c5dc",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "SCN-C4": {
-  "status": "passed",
+  "status": "rejected",
   "trail": [
    {
     "anchors": [
      "B.IB.1.14"
     ],
     "attempt": 0,
-    "request_key": "9c265384d794346290dc03ae66db85aa673568b0d4736d1160d1314e82fad5ec",
+    "request_key": "feddb368c302c14dec01c27d94887d98f707e307b1ecfdca24fe294a6c8d444a",
     "failed": {}
+   },
+   {
+    "anchors": [
+     "B.IB.1.14"
+    ],
+    "attempt": "gate1",
+    "request_key": "12fb5aa9af6ece5416ce7ea986b4c222c468288d247d23a732aded4bb98b2811",
+    "failed": {
+     "structure": "response never says the Terms leave this open",
+     "anchor_cited": "none of the anchor clauses ['B.IB.1.14'] is cited"
+    }
    }
-  ]
+  ],
+  "gate": null
  },
  "SCN-C5": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "A.2.33"
-    ],
-    "attempt": 0,
-    "request_key": "1d03a354312605a69ee6b13a3746afc6ffe3d562ffb058d4fa07c5a10df6b63f",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "SCN-C6": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "A.16.1(f)"
-    ],
-    "attempt": 0,
-    "request_key": "63ef209edac4790119f550ccdae7763b084c3fd76514a5ea1dbff96ee1883fe6",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "SCN-C7": {
   "status": "passed",
@@ -282,10 +256,19 @@
      "A.3.6"
     ],
     "attempt": 0,
-    "request_key": "7cd3036bfce65934ac065607907eb0a0bc73099ac8c558af798b8c0ce46dcbb9",
+    "request_key": "e27812eab3d0494363f173a296a50eea0bdc04481c6d1dd5300fd825ff8ea2d6",
+    "failed": {}
+   },
+   {
+    "anchors": [
+     "A.3.6"
+    ],
+    "attempt": "gate1",
+    "request_key": "f617434f2295d9de952dae49846a814b2b0d7d803ea8a7a08174c12e2f10d9eb",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r1"
  },
  "SEED-CTO3": {
   "status": "passed",
@@ -296,36 +279,21 @@
      "A.2.22"
     ],
     "attempt": 0,
-    "request_key": "4ebe268c3be1bc9986bbed60f35f4e3922d3230bb49c7731b6b2579657bcdb3e",
+    "request_key": "64f140aabdcfffe2f27982dd757d32c5cea436ef76ed0eee1d1ced5f20eabc65",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r0"
  },
  "A-01": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "B.I.6.9"
-    ],
-    "attempt": 0,
-    "request_key": "437be7b471b530caf0cc3512fb7e911eda5303b0db7b340a94a58df45aeacb45",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "A-02": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "B.I.1.5"
-    ],
-    "attempt": 0,
-    "request_key": "ca0806847ee96efe9abac6a9dc1b645f2a39ac09ab6a488c4d994972d11c25c4",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "A-03": {
   "status": "passed",
@@ -335,49 +303,26 @@
      "B.I.4.4"
     ],
     "attempt": 0,
-    "request_key": "449287c569cc999cfb3e27824fe5542636195ee60dd2382d70314450fc5b5288",
+    "request_key": "0d99de9f50a90e7a45a714a5e149e1849a626a7c017e08e9bfec94fde8baf32b",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r0"
  },
  "A-04": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "A.2.35(b)"
-    ],
-    "attempt": 0,
-    "request_key": "f02f5a3650da672802a96ffd5bb7687eca25ecbe56fa8ebb6f4e10888a03bb61",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "A-05": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "B.II.10"
-    ],
-    "attempt": 0,
-    "request_key": "dcce0bbc246fe887c62058d8c614c3911fd3d48c201d55c07457a81a46accc54",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "A-06": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "A.2.21"
-    ],
-    "attempt": 0,
-    "request_key": "8324f41326cd43afa6f882ebed193af1a62e69146094dc5a7cfbe3b6767b1fed",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "A-07": {
   "status": "passed",
@@ -387,62 +332,31 @@
      "A.14.2(d)"
     ],
     "attempt": 0,
-    "request_key": "97d7c4109b42ebd0857e2c7ac749d91b391e6e696b6db55e4ef375d6c3398958",
+    "request_key": "cce794ae52a54362db7a5f6f89d06950eafab529a1c055040c2f9637c0819b3e",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r0"
  },
  "A-08": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "A.2.14(e)"
-    ],
-    "attempt": 0,
-    "request_key": "86008501b13f9e878377b91d490073625ad4a590406e6e4aad40a5d384e55576",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "A-09": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "B.I.9.2.2(ii)(a)"
-    ],
-    "attempt": 0,
-    "request_key": "982bd0df19f04ce751909d02a820e3247c08436579723927683b4c9d80a5c3d1",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "A-10": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "B.IV.5"
-    ],
-    "attempt": 0,
-    "request_key": "3cf939fa56497ac14dc041f37c188ba0f974ad67f252fecef5767e747cef14a7",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "A-11": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "B.II.5"
-    ],
-    "attempt": 0,
-    "request_key": "6450dfa6362ab79138f5facbd3faeac27647d7e75a9991ce1c3efe8381c952ef",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "A-12": {
   "status": "passed",
@@ -452,36 +366,29 @@
      "A.7.2"
     ],
     "attempt": 0,
-    "request_key": "10d6d0f69ad4c64a4b625ec86ed522ea83840c31264abb0f88a8c0fae17a5430",
+    "request_key": "1f5ab2505ed42ebaa4c071412c07e87b0d34477590bdc6b605896f3e184019aa",
+    "failed": {}
+   },
+   {
+    "anchors": [
+     "A.7.2"
+    ],
+    "attempt": "gate1",
+    "request_key": "0c9e9526c2b46d9529748281a27e20a2d0b1e2bea8ea5b1793f4aa6b818d5937",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r1"
  },
  "A-13": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "B.VIII.2.1.4"
-    ],
-    "attempt": 0,
-    "request_key": "5bf05f85af2da3307966488e4c278d43367d999e6c32c3a033033b27aed8e017",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "A-14": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "B.II.15"
-    ],
-    "attempt": 0,
-    "request_key": "85aff9b680ba2b5044659790e3c45efd892696e203b0ac6760493e0502d9da60",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "B-01": {
   "status": "passed",
@@ -491,9 +398,9 @@
      "B.I.7.1(g)"
     ],
     "attempt": 0,
-    "request_key": "1dad17bc8304034b79ea7f914d5ec0766ffe90700252b2f8ecb9b46284befd66",
+    "request_key": "3a23ff4b19eb8119db7775ffb32f764420c017ac08ef888a15db55ee67ca78c5",
     "failed": {
-     "category_fit": "Part B, Part I, Clause 7.1(g) makes the merchant indemnify Razorpay PA for losses from any payment gateway or payment aggregator claim relating to Optimizer Services, and the natural candidate facts do not flip that outcome: if the disputed payments were not routed through Optimizer, Part A, Clause 8.1 still requires indemnity for claims arising from any disputes between the merchant and any third party, so the answer is the same either way. The only fact that would change the Optimizer analysis, whether the loss stems from the merchant's own omission or commission, is a judgment call rather than something the user can check, so no single checkable fact yields a definite, different answer for each value."
+     "category_fit": "Not B. A gateway dispute over Optimizer-routed payments is answered outright by Part B, Part I, Clause 7.1(g) (the merchant indemnifies for its omission/commission), which makes it A; the candidate missing facts (whether the payments were Optimizer-routed or processed by Razorpay PA, whether the claimant is a gateway or a customer) all lead to the same core answer because Part A, Clause 8.1 independently makes the merchant indemnify for claims tied to its use of the Platform and disputes with third parties, and the 'omission/commission' trigger is a judgment call rather than a fact the user can check."
     }
    },
    {
@@ -501,10 +408,19 @@
      "B.I.9.2.1(iii)"
     ],
     "attempt": 0,
-    "request_key": "238c763e69eeb3cf8fb0ff44d9cd6598949f48d8f16d8a11338f9003fb7083b8",
+    "request_key": "f5b8bbfc58a17adf300893f3bdb305292681ce035eeb9db01356b13bee77d67f",
+    "failed": {}
+   },
+   {
+    "anchors": [
+     "B.I.9.2.1(iii)"
+    ],
+    "attempt": "gate1",
+    "request_key": "b620b067902dfb6d40d8879156888f4b97974bd67c63f19351aa55db0ac78be9",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r1"
  },
  "B-02": {
   "status": "passed",
@@ -514,10 +430,49 @@
      "A.14.3"
     ],
     "attempt": 0,
-    "request_key": "fedf3c89e82d1959df8cdfbf56a63b24a9b4b2431f6d6520cfc67f45ff902648",
+    "request_key": "bac214ea005f609a7d3834b2314f8a5f6010b46590869e2f791b5e2cc273f578",
+    "failed": {
+     "numbers_grounded": "numbers not in cited clauses or question: ['1']"
+    }
+   },
+   {
+    "anchors": [
+     "A.14.3"
+    ],
+    "attempt": 1,
+    "request_key": "ddcaa60ccd9c996620475a7d6886ab1c76cedcca832de002289ac96a9a0cb807",
+    "failed": {}
+   },
+   {
+    "anchors": [
+     "A.14.3"
+    ],
+    "attempt": "gate1",
+    "request_key": "4797c627f8d81b42a949d60b53a627e932e670706b804da623d7a5e8e2d9b1cd",
+    "failed": {
+     "category_fit": "Not B. The asker describes a dashboard add-on the team has had since onboarding, and Part A, Clause 14.3(a) and 14.3(b) answer that directly: availing it makes them liable for the additional fee and use is construed as consent, so a careful reader gives the same answer with no missing fact (A). The only candidate fact, whether anyone used it, would not produce a definite second branch either, because the clauses never address a charge for an add-on that was not availed."
+    }
+   },
+   {
+    "anchors": [
+     "A.11.1"
+    ],
+    "attempt": 0,
+    "request_key": "f1d83367e6533d1782cf9b599874776a177bfb5127faf944ed67713a4b336c6f",
+    "failed": {
+     "category_fit": "Part A, Clause 11.1 only excuses Razorpay PA's performance, and any liability for it, during a force majeure event; none of the context clauses say anything about fees, pricing, fee waivers or credits for downtime, so no single fact (such as whether an outage sat with a Facility Provider or with Razorpay PA) gives a definite, different fee answer in each branch. Whether an event was 'beyond the reasonable control of Razorpay PA' is a judgment, not a fact the user can check, so a fees question on this anchor is C (silent) at best, not B."
+    }
+   },
+   {
+    "anchors": [
+     "B.VI.2.1"
+    ],
+    "attempt": 0,
+    "request_key": "0d416ff991e5e1b61011a2f0c37b5b9d0ee08bd425412b49544d14cf855edaa5",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "reanchor"
  },
  "B-03": {
   "status": "passed",
@@ -527,10 +482,31 @@
      "B.II.11"
     ],
     "attempt": 0,
-    "request_key": "ea259ffec7fbab3e01d9f287c2461325340d3cc8683ce998b373fa9a4789f38d",
+    "request_key": "a47280fe4838c78c122012dc545d5b45cbc6108e0025ae1b6d0be80f9d98d4a5",
+    "failed": {
+     "category_fit": "B.II.11 gives Razorpay the same entitlement to withhold settlements under either trigger (its own reasonable grounds to suspect an E-Mandate Payment transaction is fraudulent, or the Sponsor Bank, NPCI or Destination Bank communicating that suspicion), so who raised the flag does not change the answer. The only other candidate fact, whether the held payments are E-Mandate Payments at all, leaves the non-mandate branch unanswered by these clauses (none gives a fraud-based hold on other payments, and B.II.11 itself refers to unprovided 'rights under these Terms'), and questions about how long the hold lasts or how it is lifted are silent in every branch, which is C, not B."
+    }
+   },
+   {
+    "anchors": [
+     "B.VI.1.5"
+    ],
+    "attempt": 0,
+    "request_key": "b7513b4eb2f0902e25f41850457dc057932d74e7f9176e43fa228db5d4dae6c3",
+    "failed": {
+     "numbers_grounded": "numbers not in cited clauses or question: ['1']"
+    }
+   },
+   {
+    "anchors": [
+     "B.VI.1.5"
+    ],
+    "attempt": 1,
+    "request_key": "36ba872adda299b867c00d4c096bd24244f25d1bcb7c97c161d6c0d493d4c249",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r0"
  },
  "B-04": {
   "status": "passed",
@@ -540,9 +516,17 @@
      "B.II.9"
     ],
     "attempt": 0,
-    "request_key": "479e79642d39c95961f801c574950ee3cd0426290e9622f342d2c099527050d0",
+    "request_key": "2cb2c28abc7d26d21d9c1d37b29b2451ce396a93614475b2a4047ff59048abc6",
+    "failed": {}
+   },
+   {
+    "anchors": [
+     "B.II.9"
+    ],
+    "attempt": "gate1",
+    "request_key": "71027e102729bc5032a0174f637d21e27068159ede4e6258bd8f20e69a5b235d",
     "failed": {
-     "category_fit": "Part B, Part II, Clause 9 ties e-mandate settlement to receipt of funds in the Escrow Account (which the merchant cannot verify), to Razorpay's withholding rights (none specified in the context), and to \"the applicable settlement period\", which Part II never defines or links to the day counts in Part B, Part I, Clause 1.2. No single fact the user could check gives a definite answer in every branch: asking whether the payment was an e-mandate debit or a one-time domestic payment settles only the one-time branch (Part B, Part I, Clause 1.2), while the e-mandate branch stays open, so this anchor fits C (undefined_term or silent) rather than B."
+     "category_fit": "Not B: Part B, Part II, Clause 9 settles e-mandate funds only 'within the applicable settlement period' and never states that period or points to Part B, Part I, Clause 1.2, whose 5-day domestic and 15-day international timelines are written for Payment Aggregation Services, so whether the payment was domestic or international does not yield a definite deadline (and the 25 days in Part B, Part IB, Clause 1.2 covers only merchants based outside India). No single fact from the user settles the e-mandate settlement period, so this anchor supports a C (silent), not a B, and the earlier example wrongly borrowed the Part I timelines."
     }
    },
    {
@@ -550,23 +534,43 @@
      "B.IA.1.3(h)(viii)"
     ],
     "attempt": 0,
-    "request_key": "15a3ffc868533953cef569a2f274b615c17aa0c4e0151c3fc11e2dd0649b2fd7",
+    "request_key": "73eb48166362ab1747548469d7d1a20d5f1945d9ba3d16715dc5e1d08f333614",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "reanchor"
  },
  "B-05": {
-  "status": "passed",
+  "status": "rejected",
   "trail": [
    {
     "anchors": [
      "A.9.3"
     ],
     "attempt": 0,
-    "request_key": "c7bb1ba3ae9f4f0038c3405293da642d59bb8507d51b8e070d99e219b6d708f2",
+    "request_key": "5909a9e5dc29f6d28e5aeda975d07cc32b5f1d4c41305507eba79488258b82e8",
+    "failed": {}
+   },
+   {
+    "anchors": [
+     "A.9.3"
+    ],
+    "attempt": "gate1",
+    "request_key": "0c932d79d434b6a9d7b5b126269a357099769db51863471eb973060bcb7ebe48",
+    "failed": {
+     "category_fit": "In the situation described, a card security standard for a card checkout is a requirement the merchant has agreed to follow under Part A, Clause 9.2, and Part A, Clause 9.3 then gives Razorpay PA a power to suspend settlement or suspend/terminate the Services forthwith, so a careful reader answers directly (A). The only candidate fact, whether the standard came from a Card Network or only from a Facility Provider, does not produce two definite answers: in the Facility Provider branch Part A, Clause 14.9 imposes the duty but no provided clause states any consequence, so that branch is silence, not a definite answer, and other candidates (whether Razorpay will choose to act, Superior enrollment under Part B, Part VIII, Clause 6.2) leave the core answer unchanged."
+    }
+   },
+   {
+    "anchors": [
+     "B.III.2"
+    ],
+    "attempt": 0,
+    "request_key": "24950702a19e069f9d0534e366fe3f19a37ba5021036d77f07dad1726f94dcee",
     "failed": {}
    }
-  ]
+  ],
+  "gate": null
  },
  "B-06": {
   "status": "passed",
@@ -576,10 +580,11 @@
      "B.I.9.2.2(ii)(b)"
     ],
     "attempt": 0,
-    "request_key": "9d11870b17414cd6c37e0e3cc6d8ca455de84fa02dd37e5da267e640fd7d967e",
+    "request_key": "d558a1c0cddf01841ddd03244b062e9a32d32dbffca25bed4d0a851f97158e5c",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r0"
  },
  "B-07": {
   "status": "passed",
@@ -589,10 +594,27 @@
      "B.I.6.2"
     ],
     "attempt": 0,
-    "request_key": "85cd1dc782752cb522614bce4f57a47883b1c4520c188cd85544e0d19f6f955d",
+    "request_key": "b3b77a067a7a2d730d003c87e6522a4e3ab6d695b3a74538a61601aba2fe1d80",
+    "failed": {}
+   },
+   {
+    "anchors": [
+     "B.I.6.2"
+    ],
+    "attempt": "gate1",
+    "request_key": "57843ea5acaafcb406a467bc1f539389c9e8c94fa15f03db78facfac9ac8db64",
+    "failed": {}
+   },
+   {
+    "anchors": [
+     "B.IV.8"
+    ],
+    "attempt": 0,
+    "request_key": "8d77cf52a97876ac871e33b4a00ce6f91159d4c8d493904ae3be04f17f10adf6",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "reanchor"
  },
  "B-08": {
   "status": "passed",
@@ -602,10 +624,19 @@
      "A.16.1(h)"
     ],
     "attempt": 0,
-    "request_key": "8b698c273a323d0ab49c8957cacfa1b4ba92ea497f0cdfdbf40af66416447ed1",
+    "request_key": "4616834cf5c3c14486e17ce6501893731f66545989e21ccaf5f2c54d44c55de6",
+    "failed": {}
+   },
+   {
+    "anchors": [
+     "A.16.1(h)"
+    ],
+    "attempt": "gate1",
+    "request_key": "8d88c1971110c689e229ecdc82e4cc30aa91bba6eb6b1401c5a31fd90518f285",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r1"
  },
  "B-09": {
   "status": "passed",
@@ -615,10 +646,11 @@
      "B.II.3"
     ],
     "attempt": 0,
-    "request_key": "f5ae1de886ab84ab3f790f94bc30e22bac635eac818ed5c9d48855eed3b42472",
+    "request_key": "f69a8c6456ccc82727bce70ea5ab7e9615f4a32ba9605e35d04663de2607351e",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r0"
  },
  "B-10": {
   "status": "passed",
@@ -628,10 +660,19 @@
      "A.2.13(e)"
     ],
     "attempt": 0,
-    "request_key": "600d4f84247cb98befa3385843bd93ac09dd65c0fcbe13bd14668a648f01e14e",
+    "request_key": "ac471f0b03707390b5cd8226c758684c12abdbade01334b9d92f82ed02169f84",
+    "failed": {}
+   },
+   {
+    "anchors": [
+     "A.2.13(e)"
+    ],
+    "attempt": "gate1",
+    "request_key": "1e222c14ffbbfae1af6d9edd8edb1e25f684b9673bb1642052848ede12988f53",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r1"
  },
  "B-11": {
   "status": "passed",
@@ -641,10 +682,11 @@
      "A.7.1"
     ],
     "attempt": 0,
-    "request_key": "3cd05fd78d5286db84e4b37fb41def570f40903718e76a01652186a4347c9452",
+    "request_key": "7bb25c4259801055fdc77c1e5d2a33bbb9fed62e716274675d73875daf78b28a",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r0"
  },
  "B-12": {
   "status": "passed",
@@ -654,36 +696,46 @@
      "A.13.2(b)"
     ],
     "attempt": 0,
-    "request_key": "70a5dfcee6a74736877e89603bbebad40387bc440bdc97daffc3eb9c03ce77c6",
+    "request_key": "1c1a35234198803843280c65b2b5e499ff32aebf15d8209aa598772da211d86e",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r0"
  },
  "C-01": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "B.I.2.1"
-    ],
-    "attempt": 0,
-    "request_key": "008343888453feb0bb7cba2c6845551a42180b03f262f3231dc5366c07cec927",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "C-02": {
-  "status": "passed",
+  "status": "rejected",
   "trail": [
    {
     "anchors": [
      "B.II.13"
     ],
     "attempt": 0,
-    "request_key": "98386a33d366e8f5422dabd13f721c6314ed9e67b5c60d71de228c9a24c90f16",
+    "request_key": "64ad13a48d3d1b9c94738ff89d07f9ec9e4ae925a43abd5881f5cb061f61cd8d",
+    "failed": {}
+   },
+   {
+    "anchors": [
+     "B.II.13"
+    ],
+    "attempt": "gate1",
+    "request_key": "89018ad9bbc157096cdd5924f47f5fa988c6842b222319a3a54aa5a94b3ee916",
+    "failed": {}
+   },
+   {
+    "anchors": [
+     "B.I.7.2(a)"
+    ],
+    "attempt": 0,
+    "request_key": "5165b873e03931cd7b73aebc22dfe460b3a1e3f87617808917d49bf2377865c5",
     "failed": {}
    }
-  ]
+  ],
+  "gate": null
  },
  "C-03": {
   "status": "passed",
@@ -693,85 +745,45 @@
      "B.I.3.1"
     ],
     "attempt": 0,
-    "request_key": "ef75892ac7cd742fe3c177971ee151df9b39181ea7dcf1992b601d4ea6a53b15",
+    "request_key": "65fdb1aa5992d873f1629c08f70cff93fb2a4e7b93b7aa98a0f94b0691001a1b",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r1"
  },
  "C-04": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "B.I.1.8"
-    ],
-    "attempt": 0,
-    "request_key": "62aa8700f537a9e44f3b81acd1a790e6a80aad21cf4e9babe48fcd28de2a94eb",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "C-05": {
-  "status": "passed",
+  "status": "rejected",
   "trail": [
    {
     "anchors": [
      "A.8.1"
     ],
     "attempt": 0,
-    "request_key": "155477f17339892d0d2ff34749d6b5f9d7208f7523403b95e5c031537dad70d0",
+    "request_key": "0ca4309e23dcfae9f5d62db264a7b7eeb8a095b9c7e1c7a7a0018fe0179226b8",
     "failed": {}
    }
-  ]
+  ],
+  "gate": null
  },
  "C-06": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "B.I.9.2.4"
-    ],
-    "attempt": 0,
-    "request_key": "7d4782e5495bf612f98d0ffd1f6603acb46fd61f2559c8ba0185e6eb33c188a6",
-    "failed": {
-     "citations_from_context": "cited outside provided context: ['B.I.2.4']"
-    }
-   },
-   {
-    "anchors": [
-     "B.I.9.2.4"
-    ],
-    "attempt": 1,
-    "request_key": "f419f385b2ae63cff8cd8726f8e56bef4b407f571d8387260e7ddeaf9bff20c1",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "C-07": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "B.III.6"
-    ],
-    "attempt": 0,
-    "request_key": "a97137d613384f8dd680d8b8572ba5e308636943f076392ee8d0f8c4f1825075",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "C-08": {
-  "status": "passed",
-  "trail": [
-   {
-    "anchors": [
-     "B.I.6.5"
-    ],
-    "attempt": 0,
-    "request_key": "68528108e72e06c9d348479fe524e11419175f029499522f4ca3f246da7a3221",
-    "failed": {}
-   }
-  ]
+  "status": "kept",
+  "trail": [],
+  "gate": "r0"
  },
  "C-09": {
   "status": "passed",
@@ -781,23 +793,53 @@
      "B.II.8"
     ],
     "attempt": 0,
-    "request_key": "240124444ed36ae8ae58024220a0bab179de297159a557c83407ca9698f4c1d7",
+    "request_key": "0cfb94e5a8bfd8b39fe60d2b94fa07b7eda6f15e068ce82d649084590052b16d",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r0"
  },
  "C-10": {
-  "status": "passed",
+  "status": "rejected",
   "trail": [
    {
     "anchors": [
      "A.14.2(c)"
     ],
     "attempt": 0,
-    "request_key": "98f8b533dca2a8a4d16a789d4d99eb2423025632b117460582643b0dfd740bed",
+    "request_key": "322728088322b0979a88641964f6c2aa75728252c6d55b93a1c8b1d350c19dbe",
+    "failed": {}
+   },
+   {
+    "anchors": [
+     "A.14.2(c)"
+    ],
+    "attempt": "gate1",
+    "request_key": "a6571458dd3391b9d2ec4d474b006fe27552548849b4643a4204758ab90adc72",
+    "failed": {
+     "category_fit": "Not a C: a \"100% secure payments, protected by Razorpay\" line is a security promise made in Razorpay's name, which falls within Part A, Clause 14.2(c)'s bar on representations to customers which may require Razorpay PA to be liable for any obligation to them, and Part A, Clause 1.1 settles the logo because the merchant has no right to use Razorpay's marks, including logos, without its explicit consent. A careful reader would answer directly that the copy should not ship as drafted, so this anchor and question are an A and the pipeline should pick another anchor for C."
+    }
+   },
+   {
+    "anchors": [
+     "B.VII.1.3"
+    ],
+    "attempt": 0,
+    "request_key": "6ca82544f233014095f3794998280dd5e7a7b6673e4ad916fc8b7ac769c24e8d",
+    "failed": {
+     "structure": "response never says the Terms leave this open"
+    }
+   },
+   {
+    "anchors": [
+     "B.VII.1.3"
+    ],
+    "attempt": 1,
+    "request_key": "b919283c11fdfcff2b4a511365ec2b04d3f60dbb73daa99735a9d3f93613047b",
     "failed": {}
    }
-  ]
+  ],
+  "gate": null
  },
  "C-11": {
   "status": "passed",
@@ -807,10 +849,19 @@
      "B.II.14"
     ],
     "attempt": 0,
-    "request_key": "df53759f7bf14298b66b31a22cf3765c303b011c0e2322a4f9e97a679e3ddcbd",
+    "request_key": "fd90d5fdfdd88484e0ac8cbc5c7857438897b18503f8725087344787e710a97a",
+    "failed": {}
+   },
+   {
+    "anchors": [
+     "B.II.14"
+    ],
+    "attempt": "gate1",
+    "request_key": "f14d5d6b35843a91eea1a9ed3f8fc3c759c6f0fa37caf4cfd44b9b0449366ea1",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r1"
  },
  "C-12": {
   "status": "passed",
@@ -820,9 +871,88 @@
      "A.2.32(iv)"
     ],
     "attempt": 0,
-    "request_key": "3554d2dad646cc0a69ae163699e8f0b06dcfa59d5db597827174b7d347210bc3",
+    "request_key": "aec5e8f9d106622c06ee116d506a11469b83d0ce7bf7e6cdaaf09127438af8ab",
+    "failed": {}
+   },
+   {
+    "anchors": [
+     "A.2.32(iv)"
+    ],
+    "attempt": "gate1",
+    "request_key": "c2ccdcbf57585f3167f1c154d75a7c97fc55a53dfc8a46e56e6be13f20ff4dc3",
     "failed": {}
    }
-  ]
+  ],
+  "gate": "r1"
+ },
+ "A-15": {
+  "status": "passed",
+  "trail": [
+   {
+    "anchors": [
+     "B.I.6.11(e)"
+    ],
+    "attempt": 0,
+    "request_key": "d592513077edc614ddb7f4ea00969afebc2cb787faf3b829c9ebb2da8b7cb1d1",
+    "failed": {}
+   }
+  ],
+  "gate": "reserve"
+ },
+ "B-13": {
+  "status": "rejected",
+  "trail": [
+   {
+    "anchors": [
+     "B.IA.1.4(c)"
+    ],
+    "attempt": 0,
+    "request_key": "57224329d4cec28489cb2ec396ad9dd31b3c4d03cea729674e662e6bcc9e4857",
+    "failed": {}
+   }
+  ],
+  "gate": null
+ },
+ "B-14": {
+  "status": "rejected",
+  "trail": [
+   {
+    "anchors": [
+     "A.14.2(b)"
+    ],
+    "attempt": 0,
+    "request_key": "1858c606d31834ffc19a814ecec7e5955a5658b82005a0137d7558697bf4b546",
+    "failed": {}
+   }
+  ],
+  "gate": null
+ },
+ "C-13": {
+  "status": "rejected",
+  "trail": [
+   {
+    "anchors": [
+     "B.I.6.11(a)"
+    ],
+    "attempt": 0,
+    "request_key": "048165f76624dadaa592395a741c8f1fa98cf74a71a012b920b9fa9171dd9eaa",
+    "failed": {}
+   }
+  ],
+  "gate": null
+ },
+ "C-14": {
+  "status": "rejected",
+  "trail": [
+   {
+    "anchors": [
+     "A.13.1"
+    ],
+    "attempt": 0,
+    "request_key": "dc2239c553dc4efee6f9cf6a904a60565b73b8b5464975d2793e466969ebfcd9",
+    "failed": {}
+   }
+  ],
+  "gate": null
  }
 }

@@ -1,0 +1,14 @@
+{
+ "key": "8f2ecf4f252247a2862ecf51573e0a5ac104c80cc8830a52443eb4d44595fa97",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-B-019:stability-rerun",
+ "temperature": 0.0,
+ "seed": 362150415,
+ "content": "{\"reasoning\": \"The only clauses that give any loss coverage for fraud chargebacks are in Part B, Part VIII (Razorpay Superior): coverage applies only to a fraud-coded chargeback on a transaction processed during the merchant's active Program Enrollment Term, on cards issued outside India with cross-border export payments enabled (3.2.2, 1.2). The user's cross-border setup and foreign cards fit the scope, but the user does not say whether they are enrolled in the Superior program. If enrolled, covered fraud chargebacks within the conditions are covered; if not enrolled, the general limitation of liability and indemnity clauses (7.1, 7.2, 8.1) leave the loss with the merchant. One checkable fact, enrollment, flips the answer.\", \"category\": \"B\", \"decisive_fact\": \"Whether the merchant is enrolled in Razorpay Superior (has an active Program Enrollment Term covering these transactions).\", \"ambiguity_type\": null, \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T02:30:14Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-13",
+ "fulfilled_at": "2026-11-27T02:27:04Z",
+ "latency_s": 0.0
+}

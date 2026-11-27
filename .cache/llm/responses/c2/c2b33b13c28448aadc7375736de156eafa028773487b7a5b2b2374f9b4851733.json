@@ -1,0 +1,14 @@
+{
+ "key": "c2b33b13c28448aadc7375736de156eafa028773487b7a5b2b2374f9b4851733",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-B-010:main",
+ "temperature": 0.0,
+ "seed": 1127283388,
+ "content": "{\"reasoning\": \"Clause 2.1 sets the RTO Protection conditions. The user states Magic Intelligence has been on since launch, that the orders were not flagged (so the return was due to a detection failure), and that the orders came back undelivered (not post-delivery returns). The one condition not addressed is 2.1(c): the orders must not be pre-paid. If they were COD the claim can proceed through the monthly invoice and validation process in 2.2 and 2.3; if any were pre-paid, those are excluded from RTO Protection.\", \"category\": \"B\", \"decisive_fact\": \"Whether the RTO orders were cash-on-delivery (non-prepaid) or prepaid\", \"ambiguity_type\": null, \"confidence\": \"high\"}\n",
+ "created_at": "2026-11-27T02:30:13Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-09",
+ "fulfilled_at": "2026-11-27T02:26:24Z",
+ "latency_s": 0.0
+}

@@ -1,0 +1,14 @@
+{
+ "key": "61addda213e7549578819d44f61ea98cc21f502f1db75a85a2a19360cfbd6496",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-C-019:main",
+ "temperature": 0.0,
+ "seed": 55150752,
+ "content": "{\"reasoning\": \"Clause B.II.14 lets Razorpay recover sponsor bank charges first by deduction and, if funds are insufficient, by issuing a debit note, but it gives no payment period for that debit note. The only seven-day reimbursement periods (B.I.2.3 and B.I.2.5) are written for Chargeback Amounts under the Payment Aggregation Services in Part I, and nothing in Part II extends them to E-Mandate sponsor bank charges. 'Escrow Bank Working Days' is defined but not linked to any debit note deadline. The clauses therefore cannot supply the due date the user needs, and applying the 7-day figure would be a guess.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"silent\", \"confidence\": \"high\"}\n",
+ "created_at": "2026-11-27T02:30:13Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-06",
+ "fulfilled_at": "2026-11-27T02:26:49Z",
+ "latency_s": 0.0
+}

@@ -1,0 +1,14 @@
+{
+ "key": "492170fecdf74980cce38dd459cf8ed8c4feafbeca5caf9059f56d2a83171a42",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-silence:batch01:gate-reanchor",
+ "temperature": 0.0,
+ "seed": 207160768,
+ "content": "{\"results\": [{\"claim_id\": \"G008\", \"verdict\": \"addressed\", \"clause_ids\": [\"B.III.2\", \"B.III.1\"], \"explanation\": \"B.III.2 excludes Razorpay liability to You or any third party for Your acts, omissions or non-compliance where You are token requestor; B.III.1 deems Applicable Laws to include the tokenisation Circular.\"}]}",
+ "created_at": "2026-11-27T02:13:59Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-rx-w02",
+ "fulfilled_at": "2026-11-27T02:12:07Z",
+ "latency_s": 0.0
+}

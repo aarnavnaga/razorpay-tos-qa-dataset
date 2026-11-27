@@ -1,0 +1,14 @@
+{
+ "key": "e82408aa276d5cd254a7f99e95437985cd3da36bb36a56cb98dda140bb4055d8",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-B-003:stability-rerun",
+ "temperature": 0.0,
+ "seed": 1497458208,
+ "content": "{\n \"reasoning\": \"Clause 3.1 says that for RuPay debit cards and UPI transactions less than or equal to INR 2000, platform fees comprise zero MDR and only a technology fee is charged, so zero MDR plus a technology fee is expected for those transactions. The question says only 'a bunch of txns', without the instrument or amount, and the clauses do not explain a zero MDR line for other instruments or larger UPI payments. The decisive fact is whether the flagged transactions are RuPay debit card or UPI payments of INR 2000 or below, which finance can read from the settlement report; if they are, it is expected per 3.1, and if not, 3.1 does not explain it and pricing should be checked.\",\n \"category\": \"B\",\n \"decisive_fact\": \"Whether the zero-MDR transactions are RuPay debit card payments or UPI payments of INR 2000 or less\",\n \"ambiguity_type\": null,\n \"confidence\": \"medium\"\n}",
+ "created_at": "2026-11-27T02:30:14Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-00",
+ "fulfilled_at": "2026-11-27T02:27:18Z",
+ "latency_s": 0.0
+}

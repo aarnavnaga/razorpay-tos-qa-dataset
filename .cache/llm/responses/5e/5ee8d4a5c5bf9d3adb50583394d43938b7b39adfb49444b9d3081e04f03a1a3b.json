@@ -1,0 +1,14 @@
+{
+ "key": "5ee8d4a5c5bf9d3adb50583394d43938b7b39adfb49444b9d3081e04f03a1a3b",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-C-010:gate-r0",
+ "temperature": 0.0,
+ "seed": 1985203564,
+ "content": "{\"reasoning\": \"The clauses give partial guidance on handling these complaints: B.II.15(a) places customer 'not authorized' disputes outside Razorpay's responsibility, and B.II.12 requires the merchant to provide transaction information forthwith when Razorpay, the Sponsor Bank, NPCI or the Destination Bank asks. On the core question, though, no clause sets any number of fraud complaints that triggers switching off e-mandate; B.II.13 only lets Razorpay terminate if the Sponsor Bank or NPCI directs cancellation of the registration, and says Razorpay follows their directions on fraudulent or suspicious transactions. No added fact would make these clauses produce a threshold, so they are silent on it.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"silent\", \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T01:48:05Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-r0-w00",
+ "fulfilled_at": "2026-11-27T01:45:03Z",
+ "latency_s": 0.0
+}

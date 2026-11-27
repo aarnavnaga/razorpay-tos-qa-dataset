@@ -1,0 +1,14 @@
+{
+ "key": "08c89e2268a74c34236910704b859a91aea5001bf787dd97a46be9e3cf3f4d67",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-C-014:gate-r0",
+ "temperature": 0.0,
+ "seed": 1123541825,
+ "content": "{\"reasoning\": \"Clause 9.2.4 answers the first half directly: Razorpay may, acting reasonably and based on its risk assessment (expressly including business model changes), modify the Reserve Percentage, Hold Period or Reserve Corpus, or convert between Reserve types, and 9.2 lets it communicate the change via dashboard, email or account manager. But the user's real questions, any ceiling on how far the reserve can be changed and how much notice is required, are not addressed anywhere in the clauses: there is no cap on percentage, hold period or corpus and no notice period, only the loose 'acting reasonably' qualifier and the option under 9.2.1(i) to request disablement. No additional fact from the user would let the clauses give a definite limit or notice period, so the assistant must flag the gap.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"silent\", \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T01:48:05Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-r0-w10",
+ "fulfilled_at": "2026-11-27T01:44:07Z",
+ "latency_s": 0.0
+}

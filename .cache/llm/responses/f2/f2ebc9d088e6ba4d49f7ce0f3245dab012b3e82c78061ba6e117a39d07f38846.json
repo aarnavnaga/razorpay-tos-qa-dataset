@@ -1,0 +1,14 @@
+{
+ "key": "f2ebc9d088e6ba4d49f7ce0f3245dab012b3e82c78061ba6e117a39d07f38846",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-A-005:stability-rerun",
+ "temperature": 0.0,
+ "seed": 1538935763,
+ "content": "{\"reasoning\": \"Part A, Clause 3.3 explicitly says any dispute about an invoice must be communicated by notice no later than ten days from the invoice date, failing which the invoice is deemed accepted. The user states the invoice is dated three weeks back, so the ten-day window has passed, and no missing fact or judgment call changes that. The clauses answer directly: the contractual dispute window has closed and the invoice is deemed accepted, with the only softer note being that Razorpay's good-faith reconciliation duty attaches to disputed invoices.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"high\"}\n",
+ "created_at": "2026-11-27T02:30:14Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-08",
+ "fulfilled_at": "2026-11-27T02:28:18Z",
+ "latency_s": 0.0
+}

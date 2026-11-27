@@ -1,0 +1,14 @@
+{
+ "key": "0c48cb9b39b735352fb566d8e5802c9325cd191db8ca92a67fb2ab7da63871f0",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-B-011:main",
+ "temperature": 0.0,
+ "seed": 1614178378,
+ "content": "{\"reasoning\": \"The only clause that requires telling Razorpay about a customer's withdrawal of consent is Part B, Part VI, Clause 1.5, which sits in the Magic Checkout terms and says the merchant must inform Razorpay immediately. The question never says whether the startup uses Magic Checkout (or the bundled Razorpay Review). If it does, the answer is yes and immediately; if it does not, Part VI does not apply and the other clauses (A.2.15, A.12.1, B.I.6.11(b)) only require obtaining consent, with no stated duty to report withdrawals.\", \"category\": \"B\", \"decisive_fact\": \"Whether the startup uses Razorpay Magic Checkout (Part VI), where the duty to inform Razorpay immediately of customer consent withdrawals applies\", \"ambiguity_type\": null, \"confidence\": \"medium\"}\n",
+ "created_at": "2026-11-27T02:30:13Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-09",
+ "fulfilled_at": "2026-11-27T02:26:22Z",
+ "latency_s": 0.0
+}

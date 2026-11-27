@@ -1,7 +1,8 @@
 ## Validator calibration round (between the first generation pass and the repair pass)
 
-IDs in this file are plan slot IDs (`out/plan.jsonl`), because calibration happened before examples were numbered;
-`provenance.slot_id` in `out/dataset.jsonl` maps each to its example (for instance `C-06` is `rtq-C-014`, `B-01`
+This round happened during the v1 run; example IDs here refer to `out/v1/dataset.jsonl` (in v1.1, for instance,
+`SEED-A2` became `rtq-C-021`). IDs in this file are plan slot IDs (`out/plan.jsonl`), because calibration happened
+before examples were numbered; `provenance.slot_id` in `out/v1/dataset.jsonl` maps each to its example (for instance `C-06` is `rtq-C-014`, `B-01`
 is `rtq-B-009`, `SEED-A2` is `rtq-A-002`). Example IDs are written with the `rtq-` prefix.
 
 The validators were written before any data existed. After the first 60 generation responses came back,

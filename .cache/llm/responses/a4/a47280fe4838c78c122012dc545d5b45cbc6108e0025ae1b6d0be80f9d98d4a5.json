@@ -1,0 +1,14 @@
+{
+ "key": "a47280fe4838c78c122012dc545d5b45cbc6108e0025ae1b6d0be80f9d98d4a5",
+ "model": "claude-opus-5-5",
+ "purpose": "generate:B-03:B.II.11:a0",
+ "temperature": 0.8,
+ "seed": 2049211096,
+ "content": "{\"category_fit\": {\"fits\": false, \"reason\": \"B.II.11 gives Razorpay the same entitlement to withhold settlements under either trigger (its own reasonable grounds to suspect an E-Mandate Payment transaction is fraudulent, or the Sponsor Bank, NPCI or Destination Bank communicating that suspicion), so who raised the flag does not change the answer. The only other candidate fact, whether the held payments are E-Mandate Payments at all, leaves the non-mandate branch unanswered by these clauses (none gives a fraud-based hold on other payments, and B.II.11 itself refers to unprovided 'rights under these Terms'), and questions about how long the hold lasts or how it is lifted are silent in every branch, which is C, not B.\"}, \"scenario\": \"No honest B example: a CTO asking whether Razorpay can hold settlements over suspected fraud on e-mandate debits gets the same answer whichever trigger applies, and no single user fact yields a definite, different answer in each branch.\", \"question\": \"\", \"citations\": [{\"clause_id\": \"B.II.11\", \"quote\": \"then Razorpay shall be entitled to withhold settlements to You\", \"role\": \"primary\", \"supports\": \"same withholding right under either trigger\"}], \"short_answer\": null, \"clarification\": null, \"ambiguity\": null, \"response\": \"\", \"followup\": null, \"confidence\": \"high\", \"escalate_to_human\": false, \"risk_level\": \"medium\", \"topic_tags\": [\"fraud_risk\", \"e_mandate\", \"settlement_withholding\"]}\n",
+ "created_at": "2026-11-27T01:33:00Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gen11-w04",
+ "fulfilled_at": "2026-11-27T01:26:47Z",
+ "latency_s": 0.0
+}

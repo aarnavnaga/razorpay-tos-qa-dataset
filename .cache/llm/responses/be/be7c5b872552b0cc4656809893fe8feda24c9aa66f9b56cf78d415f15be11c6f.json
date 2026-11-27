@@ -1,0 +1,14 @@
+{
+ "key": "be7c5b872552b0cc4656809893fe8feda24c9aa66f9b56cf78d415f15be11c6f",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-C-018:gate-r0",
+ "temperature": 0.0,
+ "seed": 719431139,
+ "content": "{\"reasoning\": \"Clause A.2.19(iii), repeated in A.14.2(c)(iii), bars the merchant from making any representation or giving any warranty to customers that may require Razorpay PA or a Facility Provider to undertake, or be liable for, directly or indirectly, any obligation or responsibility to the customer. A line promising '100% secure payments, protected by Razorpay' is a security warranty attributed to Razorpay, and it would be used on checkout, in confirmation emails and in support replies about card safety, so it falls squarely within that prohibition. B.I.6.11(c), which places card-not-present transaction risk on the merchant, points the same way, so a careful reader would answer directly that the wording should not ship as drafted. No missing fact changes this.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T01:48:05Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-r0-w04",
+ "fulfilled_at": "2026-11-27T01:44:31Z",
+ "latency_s": 0.0
+}

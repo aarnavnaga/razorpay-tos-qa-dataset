@@ -6,14 +6,20 @@
 
 | what the brief asks for | where it is |
 |---|---|
-| the dataset (>= 45 examples, >= 15 per category, JSONL, own schema) | `out/dataset.jsonl`: 60 examples, 20 per category; schema in README "Dataset schema" and `src/rtq/schema.py` |
-| the pipeline | `src/rtq/` (run with `python -m rtq ...`), prompts in `prompts/`, config in `config/` |
+| the script | `run_pipeline.sh` runs every stage in order (snapshot, ingest, plan, generate, judge, report, tests); the code is `src/rtq/`, prompts in `prompts/`, config in `config/` |
+| the dataset (>= 45 examples, >= 15 per category, JSONL, own schema) | `out/dataset.jsonl`: 54 examples (A 20, B 17, C 17); schema in README "Dataset schema" and `src/rtq/schema.py` |
 | README: setup, run, what is and isn't deterministic and why, seeds | `README.md`, sections "Quick start" and "Determinism and seeds" |
-| LLM-as-judge eval: scoring dimensions, a run, a quality summary | `out/eval_summary.md` (dimensions in section 3, the run in sections 3 to 7, verdict at the top); raw judge outputs in `out/judgments.jsonl` |
+| LLM-as-judge eval: scoring dimensions, a run, a quality summary | `out/eval_summary.md` (verdict at the top, dimensions in section 3, judge calibration in section 5); raw judge outputs in `out/judgments.jsonl` |
 | the 3 worst examples (what's wrong, stage, cause, the change that catches it) | `analysis/worst3.md`, also at the end of `out/eval_summary.md` |
+| video link | above |
 
-**Five-minute path:** README "Verdict" and the seed table, one example in `out/dataset.jsonl`, the eval summary's
-verdict table and sections 4 and 5, then `analysis/worst3.md`.
+**Five-minute path:** README "Verdict" (v1 against v1.1) and the seed table, one A, one B and one C record in
+`out/dataset.jsonl`, the eval summary's verdict and sections 4 and 5, then `analysis/worst3.md`.
+
+**Versions.** This is v1.1. v1 is tag `v1.0`, frozen in `out/v1/` with its own evaluation and worst three; v1.1
+is what those findings changed, and the eval summary's section "What v1.1 changed, and did it work?" compares them
+slot by slot.
 
 This ZIP is `git archive` of the repository. It deliberately leaves out Razorpay's Terms text (the page snapshot,
-the parsed clauses and the LLM request bodies); `python -m rtq snapshot && python -m rtq ingest` recreates them.
+the parsed clauses and the LLM request bodies); `python -m rtq snapshot && python -m rtq ingest` recreates them,
+and `./run_pipeline.sh` then rebuilds every output byte for byte from the committed response cache.

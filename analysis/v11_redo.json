@@ -1,0 +1,257 @@
+{
+ "_about": "Slots v1.1 regenerates, and why. Every other v1 example is kept unchanged: it passed the judge, matched the blind call, and has no confirmed defect. Computed from out/v1/ (judge outputs) and analysis/confirmed_defects.json.",
+ "slots": {
+  "SEED-A2": {
+   "v1_id": "rtq-A-002",
+   "category": "A",
+   "why": [
+    "judge failed",
+    "blind call C",
+    "confirmed defect"
+   ]
+  },
+  "SEED-B1": {
+   "v1_id": "rtq-B-001",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules",
+    "judge failed"
+   ]
+  },
+  "SEED-B2": {
+   "v1_id": "rtq-B-002",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules",
+    "judge failed",
+    "blind call C",
+    "confirmed defect"
+   ]
+  },
+  "SCN-B0": {
+   "v1_id": "rtq-B-003",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules"
+   ]
+  },
+  "SCN-B1": {
+   "v1_id": "rtq-B-004",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules"
+   ]
+  },
+  "SCN-B2": {
+   "v1_id": "rtq-B-005",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules"
+   ]
+  },
+  "SCN-B3": {
+   "v1_id": "rtq-B-006",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules",
+    "judge failed",
+    "blind call A"
+   ]
+  },
+  "SCN-B4": {
+   "v1_id": "rtq-B-007",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules",
+    "blind call C"
+   ]
+  },
+  "SCN-C1": {
+   "v1_id": "rtq-C-002",
+   "category": "C",
+   "why": [
+    "judge failed"
+   ]
+  },
+  "SCN-C4": {
+   "v1_id": "rtq-C-005",
+   "category": "C",
+   "why": [
+    "confirmed defect"
+   ]
+  },
+  "SCN-C7": {
+   "v1_id": "rtq-C-008",
+   "category": "C",
+   "why": [
+    "judge failed"
+   ]
+  },
+  "SEED-CTO3": {
+   "v1_id": "rtq-B-008",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules",
+    "blind call C"
+   ]
+  },
+  "A-03": {
+   "v1_id": "rtq-A-009",
+   "category": "A",
+   "why": [
+    "blind call B",
+    "confirmed defect"
+   ]
+  },
+  "A-07": {
+   "v1_id": "rtq-A-013",
+   "category": "A",
+   "why": [
+    "blind call C"
+   ]
+  },
+  "A-12": {
+   "v1_id": "rtq-A-018",
+   "category": "A",
+   "why": [
+    "blind call C",
+    "confirmed defect"
+   ]
+  },
+  "B-01": {
+   "v1_id": "rtq-B-009",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules"
+   ]
+  },
+  "B-02": {
+   "v1_id": "rtq-B-010",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules",
+    "blind call A"
+   ]
+  },
+  "B-03": {
+   "v1_id": "rtq-B-011",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules",
+    "judge failed",
+    "blind call C"
+   ]
+  },
+  "B-04": {
+   "v1_id": "rtq-B-012",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules",
+    "judge failed",
+    "confirmed defect"
+   ]
+  },
+  "B-05": {
+   "v1_id": "rtq-B-013",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules",
+    "blind call A"
+   ]
+  },
+  "B-06": {
+   "v1_id": "rtq-B-014",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules"
+   ]
+  },
+  "B-07": {
+   "v1_id": "rtq-B-015",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules",
+    "blind call A"
+   ]
+  },
+  "B-08": {
+   "v1_id": "rtq-B-016",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules"
+   ]
+  },
+  "B-09": {
+   "v1_id": "rtq-B-017",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules",
+    "judge failed",
+    "blind call C"
+   ]
+  },
+  "B-10": {
+   "v1_id": "rtq-B-018",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules",
+    "judge failed"
+   ]
+  },
+  "B-11": {
+   "v1_id": "rtq-B-019",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules",
+    "judge failed",
+    "blind call A",
+    "confirmed defect"
+   ]
+  },
+  "B-12": {
+   "v1_id": "rtq-B-020",
+   "category": "B",
+   "why": [
+    "every B slot is regenerated under the v1.1 B rules",
+    "judge failed",
+    "blind call C"
+   ]
+  },
+  "C-02": {
+   "v1_id": "rtq-C-010",
+   "category": "C",
+   "why": [
+    "judge failed",
+    "confirmed defect"
+   ]
+  },
+  "C-09": {
+   "v1_id": "rtq-C-017",
+   "category": "C",
+   "why": [
+    "judge failed"
+   ]
+  },
+  "C-10": {
+   "v1_id": "rtq-C-018",
+   "category": "C",
+   "why": [
+    "confirmed defect"
+   ]
+  },
+  "C-11": {
+   "v1_id": "rtq-C-019",
+   "category": "C",
+   "why": [
+    "judge failed"
+   ]
+  },
+  "C-12": {
+   "v1_id": "rtq-C-020",
+   "category": "C",
+   "why": [
+    "confirmed defect"
+   ]
+  }
+ }
+}

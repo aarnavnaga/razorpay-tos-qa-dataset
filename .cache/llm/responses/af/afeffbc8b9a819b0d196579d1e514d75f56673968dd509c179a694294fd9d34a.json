@@ -1,0 +1,14 @@
+{
+ "key": "afeffbc8b9a819b0d196579d1e514d75f56673968dd509c179a694294fd9d34a",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-B-015:main",
+ "temperature": 0.0,
+ "seed": 250013150,
+ "content": "{\"reasoning\": \"The consent-logging and real-time sharing duty sits only in product-specific Parts: Part IV, Clause 8 for Subscription Services and Part III, Clause 6 for TokenHQ, each tied to obtaining customer consent for tokenizing/saving cards or e-mandates. The question does not say whether the merchant uses Subscription Services (recurring e-mandates) or TokenHQ. The user's 'no saved cards' hint points away from both, but it is not an explicit statement about those products. Once that fact is known the clauses give a definite answer for each value: if either product is enabled, the log and real-time/on-request sharing duty applies; if neither, these clauses impose no such duty. The clauses are not silent or garbled, so it is not C, and it is not A because the answer varies with the product used.\", \"category\": \"B\", \"decisive_fact\": \"Whether the merchant uses Razorpay Subscription Services (recurring/e-mandate payments) or TokenHQ (saved-card tokenization), as opposed to neither.\", \"ambiguity_type\": null, \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T08:49:22Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "sonnet-worker-judge-v11r-00",
+ "fulfilled_at": "2026-11-27T08:47:25Z",
+ "latency_s": 0.0
+}

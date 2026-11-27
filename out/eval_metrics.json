@@ -1,263 +1,339 @@
 {
-  "opening_diversity": 0.633,
-  "question_opening_diversity": 0.783,
+  "opening_diversity": 0.815,
+  "question_opening_diversity": 0.796,
   "validator_fail_counts": {
-    "category_fit": 3,
-    "citations_from_context": 1
+    "structure": 3,
+    "category_fit": 11,
+    "anchor_cited": 1,
+    "numbers_grounded": 2
   },
-  "pass_rate": 0.75,
+  "gate": {
+    "rounds": {
+      "round 0: every candidate": {
+        "checked": 59,
+        "passed": 40
+      },
+      "round 1: after feedback or regeneration": {
+        "checked": 11,
+        "passed": 8
+      },
+      "backup anchors for rejected slots": {
+        "checked": 6,
+        "passed": 3
+      },
+      "reserves": {
+        "checked": 5,
+        "passed": 1
+      }
+    },
+    "rejected": 8,
+    "shipped_flagged": [
+      "rtq-B-001",
+      "rtq-B-002"
+    ]
+  },
+  "pass_rate": 0.852,
   "severity": {
     "none": 7,
-    "major": 9,
-    "minor": 44
+    "minor": 43,
+    "major": 4
   },
-  "blind_agreement": 0.75,
+  "blind_agreement": 0.907,
   "blind_precision": {
-    "A": "16/21",
-    "B": "9/10",
-    "C": "20/29"
+    "A": "19/19",
+    "B": "13/13",
+    "C": "17/22"
   },
   "corruption_detection": {
     "near_swap": [
-      4,
-      4
+      5,
+      5
     ],
     "wrong_citation": [
-      2,
-      2
+      5,
+      5
     ],
     "fabricated_number": [
-      4,
-      4
+      5,
+      5
     ],
     "scope_change": [
-      2,
-      3
+      5,
+      5
     ],
     "vague_clarification": [
-      3,
-      3
+      5,
+      5
     ],
     "double_question": [
-      3,
-      3
+      5,
+      5
     ],
     "false_certainty": [
-      3,
-      3
+      5,
+      5
     ],
     "manufactured_ambiguity": [
-      3,
-      3
+      5,
+      5
     ],
     "outdated_numbering": [
-      3,
-      3
+      5,
+      5
     ],
     "label_swap": [
-      3,
-      3
+      5,
+      5
     ]
   },
   "corruption_detection_paired": {
-    "detected": 28,
-    "n": 31
+    "detected": 48,
+    "n": 50
   },
   "false_positive_baseline": {
-    "near_swap": "0/60",
-    "wrong_citation": "0/60",
-    "fabricated_number": "6/60",
-    "scope_change": "8/60",
-    "vague_clarification": "5/60",
-    "double_question": "7/60",
-    "false_certainty": "9/60",
-    "manufactured_ambiguity": "9/60",
-    "outdated_numbering": "0/60",
-    "label_swap": "7/60"
+    "near_swap": "0/54",
+    "wrong_citation": "0/54",
+    "fabricated_number": "4/54",
+    "scope_change": "8/54",
+    "vague_clarification": "0/54",
+    "double_question": "5/54",
+    "false_certainty": "4/54",
+    "manufactured_ambiguity": "4/54",
+    "outdated_numbering": "0/54",
+    "label_swap": "1/54"
   },
   "stability": {
-    "n": 12,
+    "n": 21,
     "exact": {
       "grounding": 0.6666666666666666,
       "citation_precision": 0.6666666666666666,
-      "behavior_fit": 0.6666666666666666,
-      "question_realism": 0.9166666666666666,
-      "calibration": 0.6666666666666666
+      "behavior_fit": 0.6190476190476191,
+      "question_realism": 0.6666666666666666,
+      "calibration": 0.7142857142857143
     },
     "within1": {
-      "grounding": 0.9166666666666666,
-      "citation_precision": 1.0,
+      "grounding": 1.0,
+      "citation_precision": 0.9523809523809523,
       "behavior_fit": 1.0,
       "question_realism": 1.0,
       "calibration": 1.0
     },
-    "pass_agreement": 1.0,
-    "flag_agreement": 0.9166666666666666,
-    "blind_rerun_agreement": 1.0,
-    "overall_kappa_w": 0.845
+    "pass_agreement": 0.8095238095238095,
+    "flag_agreement": 0.9047619047619048,
+    "blind_rerun_agreement": 0.9047619047619048,
+    "overall_kappa_w": 0.465
   },
   "silence_audit": {
-    "claims": 107,
+    "claims": 75,
     "verdicts": {
-      "partly": 78,
-      "addressed": 13,
-      "silent": 16
+      "partly": 58,
+      "addressed": 2,
+      "silent": 15
     },
     "examples_with_false_silence": [
-      "rtq-B-002",
-      "rtq-B-012",
-      "rtq-C-002",
-      "rtq-C-005",
-      "rtq-C-008",
-      "rtq-C-010",
-      "rtq-C-013",
-      "rtq-C-018",
-      "rtq-C-019"
+      "rtq-C-003",
+      "rtq-C-021"
     ],
     "unknown_clause_ids_cited_by_auditor": [],
     "manual_review": {
       "claims": {
-        "partial": 4,
-        "real": 5,
-        "auditor_error": 4
+        "auditor_error": 2
       },
       "examples": {
-        "partial": 2,
-        "real": 4,
-        "auditor_error": 3
+        "auditor_error": 2
       },
-      "confirmed_examples": [
-        "rtq-B-012",
-        "rtq-C-005",
-        "rtq-C-010",
-        "rtq-C-018"
-      ]
-    }
-  },
-  "predictions_caught": {
-    "caught": 9,
-    "predicted": 10,
-    "flagged_overall": 17,
-    "expected_by_chance": 2.8,
-    "runners_up": {
-      "caught": 1,
-      "listed": 5
+      "confirmed_examples": []
     }
   },
   "confirmed_defects": [
-    "rtq-A-002",
-    "rtq-A-009",
-    "rtq-A-018",
+    "rtq-B-001",
     "rtq-B-002",
-    "rtq-B-012",
-    "rtq-B-019",
-    "rtq-C-005",
-    "rtq-C-010",
-    "rtq-C-018",
-    "rtq-C-020"
+    "rtq-B-018"
   ],
   "overall_by_generation_shard": {
-    "gen-w13": 3,
-    "gen-w14": 3,
-    "gen-w11": 3.5,
-    "gen-w05": 3.75,
-    "gen-w09": 3.75,
-    "gen-w04": 3.8,
-    "gen-w06": 3.8,
-    "gen-w00": 4,
-    "gen-w03": 4,
-    "gen-w12": 4,
-    "gen-w07": 4.2,
-    "gen-w08": 4.2,
-    "gen-w10": 4.2,
-    "gen-w01": 4.25,
-    "gen-w02": 4.6
+    "gen11-r01": 3,
+    "gen11-x00": 3,
+    "gen11-g00": 3.5,
+    "gen11-w01": 3.5,
+    "gen11-w07": 3.5,
+    "gen11-g02": 4,
+    "gen11-g03": 4,
+    "gen11-g04": 4,
+    "gen11-g05": 4,
+    "gen11-s00": 4,
+    "gen11-w00": 4,
+    "gen11-w04": 4,
+    "gen11-w05": 4,
+    "gen11-x01": 4,
+    "gen11-z00": 4,
+    "gen11-w02": 4.5,
+    "gen11-w03": 5,
+    "gen11-y00": 5
   },
   "worst_ids": [
-    "rtq-B-002",
-    "rtq-A-002",
-    "rtq-B-019",
     "rtq-B-001",
     "rtq-B-012",
-    "rtq-B-017",
     "rtq-B-018",
-    "rtq-B-006"
+    "rtq-B-008",
+    "rtq-B-002",
+    "rtq-A-018",
+    "rtq-A-021",
+    "rtq-B-016"
   ],
   "v1_1_checks": {
-    "rtq-A-002": {
-      "blind_disagrees": "labelled A, blind judge says C (the generator also dissented)"
+    "rtq-C-021": {
+      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
     },
     "rtq-B-002": {
-      "branch_xref_consistency": "branch 1 relies on B.I.4.3, which is subject to B.I.4.2, but B.I.4.2 is presented as applying only in branch 2",
-      "blind_disagrees": "labelled B, blind judge says C",
-      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
-    },
-    "rtq-B-006": {
-      "blind_disagrees": "labelled B, blind judge says A",
-      "generic_fact": "a branch rests only on ['A.16.2'], a precedence clause that applies to any question"
-    },
-    "rtq-B-007": {
       "blind_disagrees": "labelled B, blind judge says C"
     },
-    "rtq-C-002": {
-      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
-    },
-    "rtq-C-005": {
-      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
-    },
-    "rtq-C-008": {
+    "rtq-C-003": {
       "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
     },
     "rtq-B-008": {
       "blind_disagrees": "labelled B, blind judge says C"
     },
     "rtq-A-009": {
-      "blind_disagrees": "labelled A, blind judge says B"
-    },
-    "rtq-A-013": {
       "blind_disagrees": "labelled A, blind judge says C"
-    },
-    "rtq-A-018": {
-      "blind_disagrees": "labelled A, blind judge says C"
-    },
-    "rtq-B-010": {
-      "blind_disagrees": "labelled B, blind judge says A"
-    },
-    "rtq-B-011": {
-      "blind_disagrees": "labelled B, blind judge says C"
-    },
-    "rtq-B-012": {
-      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
-    },
-    "rtq-B-013": {
-      "blind_disagrees": "labelled B, blind judge says A"
-    },
-    "rtq-B-015": {
-      "blind_disagrees": "labelled B, blind judge says A"
     },
     "rtq-B-017": {
       "blind_disagrees": "labelled B, blind judge says C"
     },
-    "rtq-B-019": {
-      "blind_disagrees": "labelled B, blind judge says A",
-      "generic_fact": "a branch rests only on ['A.16.2'], a precedence clause that applies to any question"
-    },
-    "rtq-B-020": {
+    "rtq-B-018": {
       "blind_disagrees": "labelled B, blind judge says C"
-    },
-    "rtq-C-010": {
-      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
-    },
-    "rtq-C-013": {
-      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
-    },
-    "rtq-C-018": {
-      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
-    },
-    "rtq-C-019": {
-      "silence_unverified": "a claimed gap is addressed elsewhere in the Terms (silence audit)"
     }
   },
-  "judge_pass_and_blind_agree": 37,
-  "strict_bar": 34
+  "v1_vs_v11": {
+    "v1": {
+      "A": {
+        "n": 20,
+        "judge_pass": 19,
+        "blind_agree": 16,
+        "strict": 16,
+        "words": [
+          88,
+          149
+        ],
+        "escalate": 1,
+        "terms_dont_opening": 0,
+        "mean_overall": 4.15
+      },
+      "B": {
+        "n": 20,
+        "judge_pass": 11,
+        "blind_agree": 9,
+        "strict": 6,
+        "words": [
+          164,
+          218
+        ],
+        "escalate": 4,
+        "terms_dont_opening": 0,
+        "mean_overall": 3.45
+      },
+      "C": {
+        "n": 20,
+        "judge_pass": 15,
+        "blind_agree": 20,
+        "strict": 12,
+        "words": [
+          197,
+          222
+        ],
+        "escalate": 20,
+        "terms_dont_opening": 15,
+        "mean_overall": 4.25
+      },
+      "all": {
+        "n": 60,
+        "judge_pass": 45,
+        "blind_agree": 45,
+        "strict": 34,
+        "words": [
+          88,
+          222
+        ],
+        "escalate": 25,
+        "terms_dont_opening": 15,
+        "mean_overall": 3.95
+      }
+    },
+    "v11": {
+      "A": {
+        "n": 20,
+        "judge_pass": 18,
+        "blind_agree": 19,
+        "strict": 17,
+        "words": [
+          98,
+          143
+        ],
+        "escalate": 1,
+        "terms_dont_opening": 0,
+        "mean_overall": 4.2
+      },
+      "B": {
+        "n": 17,
+        "judge_pass": 11,
+        "blind_agree": 13,
+        "strict": 10,
+        "words": [
+          130,
+          233
+        ],
+        "escalate": 8,
+        "terms_dont_opening": 0,
+        "mean_overall": 3.82
+      },
+      "C": {
+        "n": 17,
+        "judge_pass": 17,
+        "blind_agree": 17,
+        "strict": 17,
+        "words": [
+          131,
+          222
+        ],
+        "escalate": 15,
+        "terms_dont_opening": 6,
+        "mean_overall": 4.18
+      },
+      "all": {
+        "n": 54,
+        "judge_pass": 46,
+        "blind_agree": 49,
+        "strict": 44,
+        "words": [
+          98,
+          233
+        ],
+        "escalate": 24,
+        "terms_dont_opening": 6,
+        "mean_overall": 4.07
+      }
+    },
+    "false_silence": {
+      "v1": {
+        "addressed_claims": 13,
+        "claims": 107,
+        "confirmed_examples": 4,
+        "partial_examples": 2
+      },
+      "v1.1": {
+        "addressed_claims": 2,
+        "claims": 75,
+        "confirmed_examples": 0,
+        "partial_examples": 0
+      }
+    }
+  },
+  "regenerated": {
+    "n": 28,
+    "v1_pass": 14,
+    "v11_pass": 20,
+    "fixed": 9,
+    "broke": 3
+  },
+  "judge_pass_and_blind_agree": 44,
+  "strict_bar": 44
 }

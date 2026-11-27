@@ -157,6 +157,39 @@ def validate(out: GenOutput, category: str, slot: dict, context_ids: list[str], 
             # (e.g. Part A 9.3 applies only if a network fine was levied); the judge checks that outcomes differ.
             if any(not b.clause_ids for b in cl.branches):
                 problems.append("every branch must cite the clause it rests on")
+            # v1.1: the two defects behind v1's weakest B examples, now enforced (see audit_v11.py)
+            from . import audit_v11
+
+            canon = {"gold": {"clarification": {"missing_fact": cl.missing_fact, "branches": [
+                {"clause_ids": [res.canon(i) or i for i in b.clause_ids]} for b in cl.branches]}}}
+            for fn in (lambda: audit_v11.branch_xref_consistency(canon, idx), lambda: audit_v11.generic_fact(canon)):
+                msg = fn()
+                if msg:
+                    problems.append(msg)
+            fu = out.followup
+            if fu is None:
+                problems.append("B needs a followup turn (the user's reply and the resolved answer)")
+            elif not 0 <= fu.branch < len(cl.branches):
+                problems.append(f"followup.branch {fu.branch} is not a branch index")
+            else:
+                if "?" in fu.response:
+                    problems.append("the resolved answer in followup asks another question")
+                if CLAUSE_REF.search(fu.user_reply) or PART_MENTION.search(fu.user_reply):
+                    problems.append("the user's follow-up reply cites the Terms; users don't talk like that")
+                want = set()
+                for i in cl.branches[fu.branch].clause_ids:
+                    c = res.canon(i)
+                    if c:
+                        want |= {c, idx[c].get("parent")} | set(idx[c].get("children", []))
+                named = set()
+                for m in CLAUSE_REF.finditer(fu.response):
+                    part = m.group("part") or m.group("part_after") or m.group("part_paren")
+                    prior = [part] if part else PART_MENTION.findall(resp + " " + fu.response[:m.start()])[-1:]
+                    for num in re.findall(_NUM, m.group("nums")):
+                        for p_ in prior:
+                            named.add(res.resolve_ref(p_, num, []))
+                if not (named & want):
+                    problems.append("the resolved answer does not name a clause of the branch it resolves to")
     elif category == "C":
         am = out.ambiguity
         if am is None or out.clarification:
@@ -168,8 +201,7 @@ def validate(out: GenOutput, category: str, slot: dict, context_ids: list[str], 
             if not NEGATION.search(resp[max(0, m.start() - 40):m.start()]):
                 problems.append(f"overclaiming language: {m.group(0)!r}")
                 break
-        if not out.escalate_to_human:
-            problems.append("C should recommend escalation (escalate_to_human=true)")
+        # v1 required escalate_to_human for every C; v1.1 sets escalation by risk (it was a label give-away)
         if out.confidence == "high":
             problems.append("C confidence cannot be high")
         if am is not None:
@@ -227,9 +259,10 @@ def validate(out: GenOutput, category: str, slot: dict, context_ids: list[str], 
         family.update(idx[cid].get("children", []))
     near = set(res.canon(i) for i in (out.ambiguity.near_misses_checked if out.ambiguity else []) if res.canon(i))
     bad_refs = []
-    for m in CLAUSE_REF.finditer(resp):
+    full = resp + ("\n" + out.followup.response if out.followup else "")  # v1.1: the follow-up turn is checked too
+    for m in CLAUSE_REF.finditer(full):
         part = m.group("part") or m.group("part_after") or m.group("part_paren")
-        prior = [] if part else PART_MENTION.findall(resp[:m.start()])
+        prior = [] if part else PART_MENTION.findall(full[:m.start()])
         for num in re.findall(_NUM, m.group("nums")):
             if not part and not prior:
                 bad_refs.append(f"'Clause {num}' has no Part (the same number exists in several Parts)")
@@ -257,14 +290,14 @@ def validate(out: GenOutput, category: str, slot: dict, context_ids: list[str], 
             txt.append(idx[p]["own_text"])
         return " ".join(txt)
 
-    stripped = CLAUSE_REF.sub(" ", resp)
+    stripped = CLAUSE_REF.sub(" ", full)
     stripped = EFFECTIVE_DATE.sub(" ", stripped)
     stripped = re.sub(r"\((?:shown as )?\d+\([a-z]+\)\)|\b\d+(?:\.\d+)*(?:\([a-z0-9]+\))+", " ", stripped)
     for cid in cited | family | near:  # bare clause numbers ("breaching 14.2(c)", "under 9.2.3") are references, not figures
         num = idx[cid].get("number")
         if num and "." in num:
             stripped = re.sub(rf"(?<![\d.]){re.escape(num)}(?![\d.])", " ", stripped)
-    sources = [out.question] + [_own_tree(c) for c in cited | near]
+    sources = [out.question] + ([out.followup.user_reply] if out.followup else []) + [_own_tree(c) for c in cited | near]
     allowed = set().union(*(_numbers(t) for t in sources))
     allowed_words = " ".join(sources).lower()
     stray = sorted(n for n in _numbers(stripped) if n not in allowed)

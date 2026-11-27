@@ -1,0 +1,14 @@
+{
+ "key": "23163342bc9b55c38699be9547a65822a1db5dc99e78217d07a73ae95356638a",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-B-015:gate-r0",
+ "temperature": 0.0,
+ "seed": 1632207968,
+ "content": "{\"reasoning\": \"Clause B.I.6.2 squarely covers this: a failed PCI DSS scan with a fix three weeks out means the merchant is aware it is, or is likely to be, out of compliance, and the clause requires it to 'promptly report in writing to Razorpay such non-compliance or likely non-compliance', separately from the annual proof-of-compliance report. So it cannot wait for the next annual report, and the clauses set no fixed 24-hour window; the obligation is prompt written notice. No missing fact or judgment call changes that answer, since 'promptly' plainly rules out waiting for the annual cycle.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T01:48:05Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-r0-w05",
+ "fulfilled_at": "2026-11-27T01:44:27Z",
+ "latency_s": 0.0
+}

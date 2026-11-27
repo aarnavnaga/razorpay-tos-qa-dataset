@@ -1,0 +1,14 @@
+{
+ "key": "b72db3dd7b90f39fa1bfbe8983566a40b5589978cb9c4ebd0b5c578f681787b8",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-B-004:stability-rerun",
+ "temperature": 0.0,
+ "seed": 186624991,
+ "content": "{\"reasoning\": \"The clauses give a definite release rule for each kind of withholding: a Rolling Reserve is released after the Hold Period in the Reserve Schedule (9.2.2(i)(a)), a Fixed Reserve until the Reserve Corpus is reached and then released only after the later of discontinuation and the 120-day Tail Period (9.2.2(ii), 9.2.5), and a termination-notice withholding runs 120 days from the date of termination (2.4). The user has not said which mechanism the Razorpay email describes (a Reserve Schedule, or a notice of termination), and that single fact, readable from the email, decides which rule and timeline applies. The Hold Period figure itself comes from the Reserve Schedule in that email, so once the type is known the clauses give a definite answer for each value.\", \"category\": \"B\", \"decisive_fact\": \"Which kind of withholding the Razorpay email describes: a Rolling Reserve (Reserve Schedule with a Hold Period), a Fixed Reserve (corpus), or a withholding triggered by a notice of termination.\", \"ambiguity_type\": null, \"confidence\": \"medium\"}\n",
+ "created_at": "2026-11-27T02:30:14Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-19",
+ "fulfilled_at": "2026-11-27T02:26:32Z",
+ "latency_s": 0.0
+}

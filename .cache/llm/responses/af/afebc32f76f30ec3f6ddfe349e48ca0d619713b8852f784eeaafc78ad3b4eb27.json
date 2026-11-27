@@ -1,0 +1,14 @@
+{
+ "key": "afebc32f76f30ec3f6ddfe349e48ca0d619713b8852f784eeaafc78ad3b4eb27",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-C-021:gate-r0",
+ "temperature": 0.0,
+ "seed": 41103301,
+ "content": "{\"reasoning\": \"The only clause on point, B.I.3.5, covers payments that are 'late authorized but not captured' and says only that Razorpay PA 'may' initiate an auto-refund within five days, with no obligation or standard for when it will or will not do so. Even if the user confirmed the payment was late authorized, the clauses would not give a definite outcome for the customer's money, and they say nothing about uncaptured payments that were authorized on time. The result is left to Razorpay's discretion, so the assistant should flag the ambiguity rather than state a definite outcome.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"discretionary\", \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T01:48:05Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-r0-w05",
+ "fulfilled_at": "2026-11-27T01:44:45Z",
+ "latency_s": 0.0
+}

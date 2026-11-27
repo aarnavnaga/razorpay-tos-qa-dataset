@@ -1,0 +1,14 @@
+{
+ "key": "9cc50feebb5ee00f9a250c7ed5d3987346f104c6e64ccad19887770e2773eb66",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-C-020:gate-r0",
+ "temperature": 0.0,
+ "seed": 1001099210,
+ "content": "{\"reasoning\": \"The Definitions make Razorpay's risk docs and API specs, and the merchant's internal notes built on them, Confidential Information, and clause 2.32 requires immediate notice plus cooperation 'in every reasonable way to help Razorpay PA regain possession of such Confidential Information and prevent its further unauthorized use'. Whether that obligation extends to commissioning forensics, pursuing the agency, or independently tracing copies, and who bears the cost, depends entirely on the boundary of 'every reasonable way', which the Terms do not define or illustrate. Clause 12.3's fuller cooperation duty covers only Customer Data, so it does not fill the gap; the assistant should flag the ambiguity (and note that sharing with the agency may itself engage the 2.32(i) non-disclosure bar).\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"undefined_term\", \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T01:48:05Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-r0-w01",
+ "fulfilled_at": "2026-11-27T01:44:59Z",
+ "latency_s": 0.0
+}

@@ -1,0 +1,14 @@
+{
+ "key": "90756c4e184e47a12e2a5298934fd941d0d6e79096da2f5824861e471bbe2b31",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-A-013:main",
+ "temperature": 0.0,
+ "seed": 1154628973,
+ "content": "{\"reasoning\": \"Clause A.14.2(d) covers exactly this: on the merchant's instructions Razorpay may settle the Transaction Amount to a third party, 'either fully or in part', which allows the seller's share to go to the seller with the commission staying with the merchant. Its conditions are met by the facts given: the sellers are the ones selling to the buyer, so they interface as Payee with the Customer, and the merchant's annual turnover is stated as over ₹1 crore, above the ₹40 lakh threshold. The Transaction definition also contemplates third-party vendors. The remaining wording is permissive ('may'), but the clauses give a definite answer that the structure is supported on those representations.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"medium\"}\n",
+ "created_at": "2026-11-27T02:30:13Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-01",
+ "fulfilled_at": "2026-11-27T02:27:02Z",
+ "latency_s": 0.0
+}

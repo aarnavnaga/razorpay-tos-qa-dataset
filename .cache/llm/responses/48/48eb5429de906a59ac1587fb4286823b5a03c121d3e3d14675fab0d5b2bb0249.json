@@ -1,0 +1,14 @@
+{
+ "key": "48eb5429de906a59ac1587fb4286823b5a03c121d3e3d14675fab0d5b2bb0249",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-C-018:gate-reanchor",
+ "temperature": 0.0,
+ "seed": 562591604,
+ "content": "{\"reasoning\": \"The clauses establish that bundling with Magic Checkout is an opt-in (B.VII.1.2(a), B.VI.1.6) and that the merchant represents and warrants it holds valid, specific, informed consent for Razorpay to contact customers and process Review Data (B.VII.1.3), with A.12.2 making the merchant solely responsible for Customer Data it collects. None of the clauses shown contains an indemnity, a liability-allocation rule for regulator or third-party claims, or any rule on who bears responsibility when Razorpay itself publishes personal information in a review. A breach of the consent warranty points toward the merchant, but whether the merchant owes Razorpay an indemnity, and who carries liability for Razorpay's own publication, cannot be settled from these clauses even with every fact known.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"silent\", \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T02:13:59Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-rx-w00",
+ "fulfilled_at": "2026-11-27T02:11:51Z",
+ "latency_s": 0.0
+}

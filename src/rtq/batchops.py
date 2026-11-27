@@ -39,7 +39,7 @@ def make_shards(batch_dir: Path, out_root: Path, prefix: str, size: int, per_cat
     def fits(shard, r):
         if len(shard) >= size:
             return False
-        if r["purpose"].startswith("judge-silence") or any(x["purpose"].startswith("judge-silence") for x in shard):
+        if "-silence:" in r["purpose"] or any("-silence:" in x["purpose"] for x in shard):
             return False  # whole-document audits are large: one per worker
         m = r.get("meta", {})
         kind = m.get("corruption")

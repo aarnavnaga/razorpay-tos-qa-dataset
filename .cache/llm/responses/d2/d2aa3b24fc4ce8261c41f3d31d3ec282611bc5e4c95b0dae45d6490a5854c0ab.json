@@ -1,0 +1,14 @@
+{
+ "key": "d2aa3b24fc4ce8261c41f3d31d3ec282611bc5e4c95b0dae45d6490a5854c0ab",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-C-020:stability-rerun",
+ "temperature": 0.0,
+ "seed": 292338212,
+ "content": "{\"reasoning\": \"The clauses do cover the situation: the material is Confidential Information (the definition expressly includes analysis and summaries prepared by the merchant from Razorpay information), A.2.32(iii) requires immediate notice, and A.2.32(iv) requires cooperating 'in every reasonable way' to help Razorpay regain possession and prevent further unauthorized use, with injunctive relief available to Razorpay under (ii). But the user's actual question is how far the duty extends (forensics, pursuing the agency, chasing copies) for budgeting, and 'every reasonable way' is an undefined standard with no listed measures, no stated duty to investigate or sue the agency, and no cost allocation. Clause A.12.3 is about Customer Data and does not fill the gap, so the budget boundary cannot be settled from the Terms.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"undefined_term\", \"confidence\": \"medium\"}\n",
+ "created_at": "2026-11-27T02:30:14Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-01",
+ "fulfilled_at": "2026-11-27T02:27:05Z",
+ "latency_s": 0.0
+}

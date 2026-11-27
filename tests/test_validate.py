@@ -164,3 +164,86 @@ def test_gap_claim_patterns_v11():
         assert _GAP_SENT_V11.search(s), s
     assert not _GAP_SENT_V11.search("If they don't satisfy the Facility Provider, it can order the amount reversed.")
     assert _GAP_SENT.search("The Terms don't say what happens.")
+
+
+# ---- v1.1 rules ---------------------------------------------------------------------------------
+def _b(**kw):
+    clar = {"question": "Was the refund issued before or after the payment settled to you?",
+            "missing_fact": "whether the refund was issued before settlement",
+            "how_to_find_it": "the payment's timeline in the dashboard", "why_it_matters": "it decides which clause applies",
+            "branches": [{"if": "before", "then": "the fee is still payable", "clause_ids": ["B.I.3.2"]},
+                         {"if": "after", "then": "refunds are at your discretion", "clause_ids": ["B.I.3.1"]}]}
+    base = dict(short_answer=None, confidence="medium", clarification=clar,
+                response="This depends on timing. Was the refund issued before or after the payment settled to you? "
+                         "If before, Part B, Part I, Clause 3.2 keeps the fee payable; if after, Clause 3.1 leaves refunds to you.",
+                followup={"user_reply": "It was before settlement.", "branch": 0,
+                          "response": "Then the fee stays payable: Part B, Part I, Clause 3.2 applies to each transaction even after a refund."})
+    base.update(kw)
+    return _a(**base)
+
+
+def test_b_with_followup_passes_structure(res):
+    checks = validate(_b(), "B", SLOT, CTX, res, VCFG)
+    assert checks["structure"]["passed"], checks["structure"]["detail"]
+
+
+def test_b_without_followup_fails(res):
+    checks = validate(_b(followup=None), "B", SLOT, CTX, res, VCFG)
+    assert "followup" in checks["structure"]["detail"]
+
+
+def test_b_followup_must_name_its_branch_clause_and_not_ask(res):
+    fu = {"user_reply": "Before.", "branch": 0, "response": "Then Part B, Part I, Clause 3.1 applies. Anything else?"}
+    detail = validate(_b(followup=fu), "B", SLOT, CTX, res, VCFG)["structure"]["detail"]
+    assert "asks another question" in detail and "does not name a clause of the branch" in detail
+
+
+def test_b_generic_fact_fails(res):
+    clar = dict(_b().clarification.model_dump(by_alias=True), missing_fact="whether you have a separately signed offline agreement")
+    detail = validate(_b(clarification=clar), "B", SLOT, CTX, res, VCFG)["structure"]["detail"]
+    assert "separate agreement" in detail
+
+
+def test_c_no_longer_requires_escalation(res):
+    c = _a(short_answer=None, confidence="low", escalate_to_human=False, ambiguity={
+        "type": "silent", "known": [{"statement": "fees payable", "clause_ids": ["B.I.3.2"]}], "unknown": ["timing"],
+        "why_unresolvable": "no timeline", "who_can_resolve": "account manager", "interim_posture": "assume the fee stays",
+        "next_steps": ["ask Razorpay"]},
+        response="Fees stay payable on each transaction under Part B, Part I, Clause 3.2, but the Terms don't say when a "
+                 "refunded fee is netted off. Ask your account manager in writing and assume it stays for now.")
+    assert validate(c, "C", SLOT, CTX, res, VCFG)["structure"]["passed"]
+
+
+def test_v11_window_pins_other_parts_scope():
+    import json
+    from pathlib import Path as P
+
+    from rtq.context import assemble
+    p = P(__file__).resolve().parents[1] / "data" / "derived" / "clauses.jsonl"
+    if not p.exists():
+        pytest.skip("needs the snapshot (python -m rtq snapshot && python -m rtq ingest)")
+    idx = {json.loads(l)["id"]: json.loads(l) for l in p.read_text().splitlines() if l.strip()}
+    old, new = assemble(["B.I.4.4"], "A", idx, 14000), assemble(["B.I.4.4"], "A", idx, 14000, part_scope=True)
+    assert "B.VIII.5.1" in old and "B.VIII.1.1" not in old  # rtq-A-009: liability clause without the coverage
+    assert {"B.VIII.intro.1", "B.VIII.1.1", "B.VIII.3.1"} <= set(new)
+
+
+def test_rag_export_puts_clause_window_in_system_turn(tmp_path):
+    """The rag export grounds each example in the clause text its generator saw."""
+    import json as _json
+    from rtq.config import Config
+    from rtq import export
+    from rtq.parse import load_index
+
+    cfg = Config.load()
+    idx_path = cfg.root / "data" / "derived" / "clauses.jsonl"
+    if not idx_path.exists():
+        import pytest
+        pytest.skip("needs the local snapshot (python -m rtq snapshot && python -m rtq ingest)")
+    index = load_index(idx_path)
+    path = export.export(cfg, index, "rag")
+    first = _json.loads(path.read_text().splitlines()[0])
+    ds0 = _json.loads((cfg.root / "out" / "dataset.jsonl").read_text().splitlines()[0])
+    assert first["messages"][1:] == ds0["messages"][1:]
+    for cid in ds0["provenance"]["context_clause_ids"]:
+        assert f"[{cid}]" in first["messages"][0]["content"]

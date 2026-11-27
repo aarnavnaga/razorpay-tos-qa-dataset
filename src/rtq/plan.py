@@ -61,14 +61,18 @@ ASSIGNMENT_SEEDS = [
      "fixed_question": "We refunded a customer their full payment. Do we still have to pay Razorpay their processing fee?",
      "note": "Assignment cites 'Part A, Clause 3.4'; in the current Terms this is Part B, Part I, Clause 3.4 (rendered 3(d)). "
              "Part A, Clause 3.4 is now daily reconciliation."},
-    {"slot_id": "SEED-A2", "category": "A", "anchor_clause_ids": ["B.I.3.5"], "topic": "refunds",
+    {"slot_id": "SEED-A2", "category": "C", "anchor_clause_ids": ["B.I.3.5"], "topic": "refunds",
      "extra_context_ids": ["B.I.1.7", "B.I.3.1", "B.I.3.2"],
      "fixed_question": "A customer paid via UPI but we never captured the payment. What happens to their money?",
-     "hint": "The client labels this a clear answer. The current clause covers payments that are late authorized but not "
-             "captured: Razorpay may initiate an auto-refund to the customer within five days. Answer directly for that "
-             "case and keep the clause's exact scope ('late authorized', 'may').",
-     "note": "Now Part B, Part I, Clause 3.5 (rendered 3(e)). The current wording narrows the rule to late-authorized "
-             "payments and makes the refund discretionary ('may'), which moves this seed toward B."},
+     "hint": "The client labelled this a clear answer, but the current clause no longer gives one. Part B, Part I, Clause "
+             "3.5 covers only payments that are late authorized and not captured, and says Razorpay may (not will) "
+             "initiate an auto-refund within five days. For an uncaptured UPI payment that was not late authorized, "
+             "the clauses provided say nothing. State what is known (the late-authorized case, with 'may'), say plainly "
+             "what is not, name the near misses, and say how to resolve it (the payment's status in the dashboard, then "
+             "Razorpay in writing).",
+     "note": "RECATEGORISED A -> C in v1.1. Now Part B, Part I, Clause 3.5 (rendered 3(e)), narrowed to late-authorized "
+             "payments, with a discretionary refund ('may'). In v1 the label was held fixed at A; the generator objected "
+             "(category_fit false) and the blind judge called it C, so v1.1 follows the current Terms, as for C1."},
     {"slot_id": "SEED-B1", "category": "B", "anchor_clause_ids": ["B.I.4.1"], "topic": "fraud_risk",
      "extra_context_ids": ["B.I.2.1", "A.16.1", "B.I.6.10"],
      "fixed_question": "A customer says their card was used without their permission. Can Razorpay hold our settlement money?",
@@ -80,10 +84,12 @@ ASSIGNMENT_SEEDS = [
     {"slot_id": "SEED-B2", "category": "B", "anchor_clause_ids": ["B.I.4.2", "B.I.4.3"], "topic": "fraud_risk",
      "extra_context_ids": ["B.I.4.4", "B.I.4.5", "B.I.2.1", "B.I.2.2", "B.I.2.3"],
      "fixed_question": "A fraudulent transaction happened and Razorpay already settled the money to us. What happens now?",
-     "hint": "Ask one thing: has the customer's bank raised a chargeback for it? If yes, the chargeback provisions apply "
-             "(Part B, Part I, Clause 4.3, then Clauses 2.1 to 2.3: documents, reversal, recovery from settlements). If no, the "
-             "post-settlement dispute follows the RBI notifications named in Clause 4.2. Either way Razorpay is not liable "
-             "for the fraud (Clause 4.4), and for UPI the NPCI thresholds in Clause 4.5 can make the merchant liable.",
+     "hint": "Ask one thing: has the customer's bank raised a chargeback for it? Clause 4.2 governs every fraud already "
+             "settled, chargeback or not: the dispute follows the RBI notifications it names. Clause 4.3 is 'subject to "
+             "clause 4.2', so it adds to 4.2 and never replaces it: if a chargeback is raised, the chargeback provisions "
+             "(Clauses 2.1 to 2.3: documents, reversal, recovery from settlements) also apply, within the 4.2 framework. "
+             "If none is raised, only the 4.2 route applies for now. Either way Razorpay is not liable for the fraud "
+             "(Clause 4.4), and for UPI the NPCI thresholds in Clause 4.5 can make the merchant liable.",
      "note": "Now Part B, Part I, Clauses 4.2 to 4.5. The assignment lists two deciding facts (chargeback or not; NPCI "
              "thresholds); the one-question rule keeps the chargeback fact and treats 4.5 as holding either way."},
     {"slot_id": "SEED-C1", "category": "A", "anchor_clause_ids": ["A.14.10", "A.17(xiv)"], "topic": "prohibited_business",
@@ -249,6 +255,40 @@ def build_plan(cfg: Config, index: dict[str, dict]) -> list[dict]:
         s["context_ids"] = assemble(s["anchor_clause_ids"], s["category"], index, cfg["generation"]["context_max_chars"],
                                     extra_ids=s.get("extra_context_ids", []), usage=usage, usage_cap=cap)
     return slots
+
+
+TARGET_WORDS = {"A": [80, 110, 140, 170], "B": [110, 140, 170, 200], "C": [110, 140, 170, 200]}
+
+
+def build_plan_v11(cfg: Config, index: dict[str, dict]) -> list[dict]:
+    """v1.1 re-plans only what it regenerates. Kept slots are copied from the v1 plan unchanged (their v1
+    examples ship as they are); every slot in the redo list, and every reserve, gets the v1.1 clause window
+    (each pulled-in Part's scope clauses pinned), a response-length target drawn from a range that overlaps
+    across categories, and the corrected seed definitions. Re-planning everything instead would shift anchors
+    for kept slots, because anchors are chosen in one shared pass."""
+    v = cfg["v11"]
+    base = [json.loads(l) for l in (cfg.root / v["base_plan"]).read_text().splitlines() if l.strip()]
+    redo = json.loads((cfg.root / v["redo"]).read_text())["slots"]
+    seeds = {s["slot_id"]: s for s in ASSIGNMENT_SEEDS}
+    usage = Counter()
+    cap = cfg["generation"].get("related_clause_cap", 5)
+    out = []
+    for s in base:
+        s = dict(s)
+        if s["slot_id"] not in redo and not s.get("reserve"):
+            s["v11"] = "keep"
+            out.append(s)
+            continue
+        s["v11"] = "redo" if s["slot_id"] in redo else "reserve"
+        if s["slot_id"] in seeds:  # the corrected seed definition (category, hint, note)
+            for k in ("category", "hint", "note", "extra_context_ids", "fixed_question"):
+                s[k] = seeds[s["slot_id"]].get(k, s.get(k))
+        rng = random.Random(derived_seed(cfg.seed, "target_words", s["slot_id"]))
+        s["target_words"] = rng.choice(TARGET_WORDS[s["category"]])
+        s["context_ids"] = assemble(s["anchor_clause_ids"], s["category"], index, cfg["generation"]["context_max_chars"],
+                                    extra_ids=s.get("extra_context_ids", []), usage=usage, usage_cap=cap, part_scope=True)
+        out.append(s)
+    return out
 
 
 def write_plan(slots: list[dict], path):

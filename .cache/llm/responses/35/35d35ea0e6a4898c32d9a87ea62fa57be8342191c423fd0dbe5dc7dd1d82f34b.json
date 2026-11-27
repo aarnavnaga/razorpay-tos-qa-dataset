@@ -1,0 +1,14 @@
+{
+ "key": "35d35ea0e6a4898c32d9a87ea62fa57be8342191c423fd0dbe5dc7dd1d82f34b",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-B-020:main",
+ "temperature": 0.0,
+ "seed": 1474707684,
+ "content": "{\n \"reasoning\": \"The question never says which markets are involved, and the clauses turn on whether they are sanctioned. Clause 13.2(a) bars engaging with any sanctioned or debarred person, entity or country in connection with the Services, and 13.2(b) says any breach entitles Razorpay to immediately suspend or terminate the account and withhold or set off settlements, with no notice step stated. If either market is a sanctioned country under the listed Sanctions Laws, launching it breaches 13.2 and the account is exposed to immediate suspension without a warning requirement; if neither is, 13.2 is not triggered. The decisive fact is the identity and sanctions status of the two markets, which the team can check.\",\n \"category\": \"B\",\n \"decisive_fact\": \"Whether either of the two new markets is a sanctioned country (or involves sanctioned persons) under OFAC, UN Security Council, EU or RBI sanctions\",\n \"ambiguity_type\": null,\n \"confidence\": \"medium\"\n}",
+ "created_at": "2026-11-27T02:30:13Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-00",
+ "fulfilled_at": "2026-11-27T02:27:03Z",
+ "latency_s": 0.0
+}

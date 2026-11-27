@@ -13,6 +13,10 @@ Priority order, filled until the character budget runs out:
 8. near misses (B/C): similar clauses elsewhere that state a number or duration, or another hold power.
    A C claim that "the Terms are silent" has to survive these.
 9. lexically related clauses elsewhere (TF-IDF)
+10. (v1.1) for every OTHER Part that any of the above pulled in: that Part's scope clause, and for an opt-in
+    programme what it covers (PART_CORE). In v1 a clause from Part VIII (the Superior Program) could arrive
+    without the clauses saying what the programme covers, and the generator answered as if it didn't exist
+    (rtq-A-009). These are pinned: the character budget never drops them.
 
 Items 8 and 9 are "nearby" clauses. ``usage`` counts how many slots each nearby clause has been
 given to; past ``usage_cap`` it is skipped, so one clause can't dominate the dataset's answers.
@@ -25,6 +29,8 @@ from collections import Counter
 SCOPE_CLAUSES = {"B.IA": "B.IA.1.1", "B.IB": "B.IB.1.1", "B.III": "B.III.1", "B.IV": "B.IV.1",
                  "B.VI": "B.VI.intro.1", "B.VII": "B.VII.intro.1", "B.VIII": "B.VIII.intro.1"}
 SECTION_SCOPE = {("B.I", "8"): "B.I.8.1"}
+# What an opt-in programme covers, added whenever any clause of that Part is in the window (v1.1).
+PART_CORE = {"B.VIII": ["B.VIII.1.1", "B.VIII.3.1", "B.VIII.3.2"]}
 BIG_SECTION = 15
 
 
@@ -40,7 +46,8 @@ def _defs_used(text: str, index: dict[str, dict]) -> list[str]:
 
 
 def assemble(anchor_ids: list[str], category: str, index: dict[str, dict], max_chars: int,
-             extra_ids: list[str] | None = None, usage: Counter | None = None, usage_cap: int = 10**6) -> list[str]:
+             extra_ids: list[str] | None = None, usage: Counter | None = None, usage_cap: int = 10**6,
+             part_scope: bool = False) -> list[str]:
     extra_ids = extra_ids or []
     order: list[str] = []
     nearby: set[str] = set()
@@ -105,8 +112,17 @@ def assemble(anchor_ids: list[str], category: str, index: dict[str, dict], max_c
         for cid in rel[:4]:
             add(cid, is_nearby=True)
 
+    pinned = []
+    if part_scope:  # v1.1, item 10 above
+        anchor_parts_all = {index[a]["part"] for a in anchor_ids}
+        for p_ in sorted({index[c]["part"] for c in order} - anchor_parts_all):
+            for cid in [SCOPE_CLAUSES.get(p_)] + PART_CORE.get(p_, []):
+                if cid and cid in index and cid not in order:
+                    order.append(cid)
+                    pinned.append(cid)
+
     # Drop descendants of clauses already included in full (their text renders inside the parent).
-    keep_always = set(anchor_ids) | set(extra_ids)
+    keep_always = set(anchor_ids) | set(extra_ids) | set(pinned)
     kept = []
     for cid in order:
         anc, covered = index[cid].get("parent"), False

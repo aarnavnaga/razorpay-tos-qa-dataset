@@ -1,0 +1,14 @@
+{
+ "key": "4ba9957a209c8f507a5f114ffa07c13c2858a6f2b3f78696451ac2cd070ff918",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-C-010:gate-reanchor",
+ "temperature": 0.0,
+ "seed": 967822409,
+ "content": "{\"reasoning\": \"The core question, whether publishing Razorpay's refund template unchanged makes the merchant compliant, is answered explicitly by B.I.7.2(a): the templates are provided 'as is', the merchant warrants it is solely responsible for verifying suitability, has taken independent legal advice and modified them as necessary, and Razorpay disclaims all liability for their use. Separately, B.I.6.7 and B.I.6.1(ii) place the obligations squarely on the merchant to maintain a fair cancellation policy, clearly display it and disclose it to customers at the time of purchase, and to cooperate with and escalate the customer's concern to Razorpay PA. No missing fact changes this: using the template gives no safe harbour, and the next step the clauses prescribe is the same regardless.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T02:13:59Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-rx-w00",
+ "fulfilled_at": "2026-11-27T02:12:15Z",
+ "latency_s": 0.0
+}

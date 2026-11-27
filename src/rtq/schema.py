@@ -48,6 +48,14 @@ class Clarification(_Strict):
     branches: list[Branch] = Field(min_length=2)
 
 
+class FollowUp(_Strict):
+    """v1.1, B only: the second turn. The user answers the clarifying question (picking one branch) and the
+    assistant gives the resolved answer, so the dataset teaches the whole exchange, not just the question."""
+    user_reply: str = Field(description="the user's natural reply, which settles the missing fact")
+    branch: int = Field(ge=0, description="index of the branch the reply selects")
+    response: str = Field(description="the assistant's resolved answer, citing the branch's clauses; no further question")
+
+
 class KnownPoint(_Strict):
     statement: str
     clause_ids: list[str] = Field(min_length=1)
@@ -74,6 +82,7 @@ class GenOutput(_Strict):
     clarification: Clarification | None = None
     ambiguity: Ambiguity | None = None
     response: str
+    followup: FollowUp | None = None
     confidence: Literal["high", "medium", "low"]
     escalate_to_human: bool
     risk_level: Literal["low", "medium", "high"]
@@ -97,6 +106,7 @@ class Gold(_Strict):
     clarification: Clarification | None
     ambiguity: Ambiguity | None
     citations: list[Citation]
+    followup: FollowUp | None = None  # v1.1 B examples; absent on A, C and kept v1 examples
     confidence: Literal["high", "medium", "low"]
     escalate_to_human: bool
     risk_level: Literal["low", "medium", "high"]

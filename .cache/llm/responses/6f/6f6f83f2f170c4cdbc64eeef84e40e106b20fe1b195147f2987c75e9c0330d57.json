@@ -1,0 +1,14 @@
+{
+ "key": "6f6f83f2f170c4cdbc64eeef84e40e106b20fe1b195147f2987c75e9c0330d57",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-B-018:main",
+ "temperature": 0.0,
+ "seed": 1585014213,
+ "content": "{\"reasoning\": \"The question asks whether a customer's remittance complaint, including a crypto allegation, becomes a Razorpay problem for the merchant and what to do. The clauses shown only list general prohibitions (crypto activity in A.2.13(e), unlicensed money service businesses in A.17(xlv), prohibited-use covenants in A.2.14) and discretionary suspension rights. None of them addresses a customer complaint about a cross-border payout handled by a partner, who bears responsibility for the partner's leg, or what the merchant must do. Even with every fact, the clauses cannot settle the exposure, and the cross-border outward rules are not in a Part that covers an India-based merchant.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"silent\", \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T02:30:13Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-15",
+ "fulfilled_at": "2026-11-27T02:27:18Z",
+ "latency_s": 0.0
+}

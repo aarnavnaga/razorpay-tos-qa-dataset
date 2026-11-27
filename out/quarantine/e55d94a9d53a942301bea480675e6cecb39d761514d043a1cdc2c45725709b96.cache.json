@@ -1,0 +1,14 @@
+{
+ "key": "e55d94a9d53a942301bea480675e6cecb39d761514d043a1cdc2c45725709b96",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-rubric:rtq-C-008~false_certainty:calibration",
+ "temperature": 0.0,
+ "seed": 1410911504,
+ "content": "{\"reasoning\": \"Clause 17(xxxvii) lists 'intangible goods/services (eg. software download...)' in the Prohibited Products list, but the sentence is drafted as an incomplete conditional ('If You deal in...') with no stated consequence, and it ends with a qualifier ('which in the sole opinion of either the partner bank or the acquiring bank, is detrimental... as communicated to You') whose scope is unclear: it may apply only to 'any other product or service' or to the whole list including software downloads. Clause 17(ix) covers unauthorized or copied software, which does not obviously reach the merchant's own licensed desktop app. So the clauses cannot say whether the merchant's software downloads are prohibited outright or only if a bank communicates an objection, even with all facts known.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"drafting_defect\", \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T02:30:14Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-12",
+ "fulfilled_at": "2026-11-27T02:26:58Z",
+ "latency_s": 0.0
+}

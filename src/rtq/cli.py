@@ -45,9 +45,9 @@ def _write_pending(cfg: Config, llm):
 
 
 def cmd_plan(cfg: Config, args):
-    from .plan import build_plan, write_plan
+    from .plan import build_plan, build_plan_v11, write_plan
 
-    slots = build_plan(cfg, _index(cfg))
+    slots = build_plan_v11(cfg, _index(cfg)) if cfg.get("v11") else build_plan(cfg, _index(cfg))
     write_plan(slots, cfg.path("out_dir") / "plan.jsonl")
     print(f"[plan] {len(slots)} slots -> out/plan.jsonl")
     return slots
@@ -58,7 +58,7 @@ def cmd_generate(cfg: Config, args):
 
     slots = cmd_plan(cfg, args)
     llm = _llm(cfg, args.backend)
-    summary = generate.run(cfg, llm, slots, _index(cfg))
+    summary = (generate.run_v11 if cfg.get("v11") else generate.run)(cfg, llm, slots, _index(cfg))
     _write_pending(cfg, llm)
     print(f"[generate] {json.dumps(summary)}")
     if summary["status"] == "pending":
@@ -86,6 +86,13 @@ def cmd_report(cfg: Config, args):
 
     path = report.build(cfg, _index(cfg))
     print(f"[report] wrote {path.relative_to(cfg.root)}")
+
+
+def cmd_export(cfg: Config, args):
+    from . import export
+
+    path = export.export(cfg, _index(cfg), args.format)
+    print(f"[export] wrote {path.relative_to(cfg.root)}")
 
 
 def cmd_batch_status(cfg: Config, args):
@@ -180,6 +187,9 @@ def build_parser() -> argparse.ArgumentParser:
         s.add_argument("--backend", default=None, choices=["anthropic", "openai", "batch", "replay"])
         s.set_defaults(fn=fn)
     sub.add_parser("report", help="write out/eval_summary.md from dataset + judgments").set_defaults(fn=cmd_report)
+    s = sub.add_parser("export", help="training exports: sft (messages as shipped) or rag (clause window in the system turn)")
+    s.add_argument("--format", choices=["sft", "rag"], default="rag")
+    s.set_defaults(fn=cmd_export)
     s = sub.add_parser("batch-record", help="attribute a worker's raw responses to the model that wrote them")
     s.add_argument("--shard", required=True)
     s.add_argument("--worker", required=True)

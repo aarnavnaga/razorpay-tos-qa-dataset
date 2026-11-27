@@ -1,0 +1,14 @@
+{
+ "key": "60d5ca2beb07cdbcb0885a7b527bf7e02298709873429aba98dbaac5e4fc24f7",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-A-018:gate-r1",
+ "temperature": 0.0,
+ "seed": 1351325522,
+ "content": "{\"reasoning\": \"A.7.2 states expressly that Razorpay PA's liability is proportionately reduced to the extent any loss or damage is contributed to by You or Your third-party providers. A recon vendor the merchant engages to ingest Razorpay's settlement files is plainly the merchant's third-party provider, so its contribution (the late ingestion) counts against the merchant alongside the merchant's own fault, within the overall one-month-fees cap in the same clause. A careful reader of these clauses would give the same answer with no missing fact.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"high\"}",
+ "created_at": "2026-11-27T01:59:27Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-r1-w00",
+ "fulfilled_at": "2026-11-27T01:56:35Z",
+ "latency_s": 0.0
+}

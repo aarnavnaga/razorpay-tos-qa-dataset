@@ -1,0 +1,14 @@
+{
+ "key": "f99a70e3d909a641209fa6619c5193c4fe41432b6f1d62ab691dec07a7d1985c",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-C-021:stability-rerun",
+ "temperature": 0.0,
+ "seed": 1562733284,
+ "content": "{\"reasoning\": \"The only clause on point, B.I.3.5, covers payments that are 'late authorized but not captured' and says Razorpay 'may' initiate an auto-refund within five days. The user says only 'never captured', so it is unknown whether the payment was late authorized, and the clauses give no rule for other authorized-but-uncaptured payments. Even for late-authorized payments the refund is permissive, not mandatory, and 'late authorized' is not defined, so no fact the user could supply would make the clauses give a definite answer.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"silent\", \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T02:30:14Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-12",
+ "fulfilled_at": "2026-11-27T02:26:26Z",
+ "latency_s": 0.0
+}

@@ -1,0 +1,14 @@
+{
+ "key": "2a35c4b0aac5b2b693ca4f077d58a13a9780c2f863d7316f7cb6833d708b1070",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-A-007:gate-r0",
+ "temperature": 0.0,
+ "seed": 1918254928,
+ "content": "{\"reasoning\": \"Four clauses (A.14.5, A.14.8, B.I.6.9, B.I.6.11(e)) expressly name non-delivery, delay and quality issues and state they shall be resolved directly between the merchant and the Customer, with Razorpay PA never made a party, so Razorpay does not mediate and the merchant must own the resolution flow. B.I.6.10 then supplies the planning parameters: resolve complaints within D+4 business days and cooperate with Razorpay PA's investigations by furnishing transaction details and records. B.I.6.7's 'escalate to Razorpay PA' wording concerns return/refund/cancellation-policy concerns and requires merchant cooperation; it does not make Razorpay a mediator of product disputes, so no missing fact or judgment call changes the answer.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T01:48:05Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-r0-w08",
+ "fulfilled_at": "2026-11-27T01:44:34Z",
+ "latency_s": 0.0
+}

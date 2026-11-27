@@ -1,0 +1,14 @@
+{
+ "key": "a292797925e5698b464453a7e9f248c0979d56c9db23cdc40b61c85d7695f94f",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-C-013:gate-r1",
+ "temperature": 0.0,
+ "seed": 382783346,
+ "content": "{\"reasoning\": \"Clause A.8.1 makes the merchant indemnify Razorpay PA against third-party claims about goods sold and disputes with third parties, so the buyer's suit is likely within scope, but the question is about process: whether Razorpay can settle unilaterally and pass on the settlement amount, or must give notice and let the merchant participate in or consent to the defence. None of the clauses shown address notice of claims, control of the defence, or consent to settlement; the only 'defend' wording (B.VIII.5.4) sits in the Superior program terms and does not cover this situation. The Terms are silent on the decisive point, so the assistant should flag that rather than answer.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"silent\", \"confidence\": \"high\"}",
+ "created_at": "2026-11-27T01:59:27Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-r1-w00",
+ "fulfilled_at": "2026-11-27T01:56:35Z",
+ "latency_s": 0.0
+}

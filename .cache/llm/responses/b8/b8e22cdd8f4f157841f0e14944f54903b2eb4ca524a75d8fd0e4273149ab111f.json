@@ -1,0 +1,14 @@
+{
+ "key": "b8e22cdd8f4f157841f0e14944f54903b2eb4ca524a75d8fd0e4273149ab111f",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-A-009:main",
+ "temperature": 0.0,
+ "seed": 174894938,
+ "content": "{\"reasoning\": \"Clauses 4.4 and 14.6 say Razorpay PA is not responsible for liability arising from Fraudulent Transactions (domestic or international) and that card-not-present transactions are at the merchant's own risk, and the Superior coverage does not apply because the cards are Indian-issued. However, the user says part of the amount has already settled, and Clause 4.2 sends any post-settlement dispute about a Fraudulent Transaction to RBI notifications whose content is not given in the Terms, while 4.3 routes chargebacks to the Terms' chargeback provisions subject to 4.2. So the allocation for the settled portion rests on external regulation that the clauses do not reproduce, and a careful reader cannot give a fully definite answer from these clauses alone.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"external_reference\", \"confidence\": \"medium\"}",
+ "created_at": "2026-11-27T02:30:13Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-07",
+ "fulfilled_at": "2026-11-27T02:27:21Z",
+ "latency_s": 0.0
+}

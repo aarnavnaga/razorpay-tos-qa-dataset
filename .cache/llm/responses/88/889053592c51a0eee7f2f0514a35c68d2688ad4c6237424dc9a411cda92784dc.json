@@ -1,0 +1,14 @@
+{
+ "key": "889053592c51a0eee7f2f0514a35c68d2688ad4c6237424dc9a411cda92784dc",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-B-019:gate-r0",
+ "temperature": 0.0,
+ "seed": 1910019765,
+ "content": "{\"reasoning\": \"Under the general terms (A.7.1, A.7.2) Razorpay PA disclaims liability for losses arising from use of the Services, so absent anything else the merchant bears fraud chargeback losses. Part VIII (Razorpay Superior), however, provides coverage for Fraud Chargebacks on foreign-issued cards where cross-border export payments are enabled (B.VIII.3.2.2), carrying Appendix 1 fraud reason codes such as Visa 10.4 and Mastercard 4837, for transactions authorised during an active Program Enrollment Term (B.VIII.1.2). The answer therefore turns on one unstated fact, whether the merchant is enrolled in Razorpay Superior: if not, it absorbs the loss; if so, qualifying stolen-card chargebacks on these US/UK card payments are covered.\", \"category\": \"B\", \"decisive_fact\": \"Whether the merchant is enrolled in (or will enroll in) the Razorpay Superior fraud chargeback coverage program under Part VIII, with an active Program Enrollment Term covering the transactions.\", \"ambiguity_type\": null, \"confidence\": \"high\"}",
+ "created_at": "2026-11-27T01:48:05Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-r0-w04",
+ "fulfilled_at": "2026-11-27T01:44:20Z",
+ "latency_s": 0.0
+}

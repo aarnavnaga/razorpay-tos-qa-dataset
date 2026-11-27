@@ -1,0 +1,14 @@
+{
+ "key": "f853689977580849df1e96db43291218fa31e30f4c117a0dd08154c73f212698",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-blind:rtq-C-009:stability-rerun",
+ "temperature": 0.0,
+ "seed": 759772214,
+ "content": "{\"reasoning\": \"Clause 2.1 says Razorpay PA deducts the Chargeback Amount, which may be used based on the Facility Provider's decision either to pay the customer or to credit the merchant. No clause states when or how quickly a credit back reaches the merchant after the bank decides in its favour. Clause 2.3 deals with recovery from the merchant, not return, and 2.4 is a termination-time withholding that does not apply. The timeline the user needs for the forecast is simply not stated.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"silent\", \"confidence\": \"high\"}\n",
+ "created_at": "2026-11-27T02:30:14Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-20",
+ "fulfilled_at": "2026-11-27T02:26:37Z",
+ "latency_s": 0.0
+}

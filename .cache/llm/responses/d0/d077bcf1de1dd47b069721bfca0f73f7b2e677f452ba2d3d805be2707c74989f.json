@@ -1,0 +1,14 @@
+{
+ "key": "d077bcf1de1dd47b069721bfca0f73f7b2e677f452ba2d3d805be2707c74989f",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-A-008:gate-r0",
+ "temperature": 0.0,
+ "seed": 611122902,
+ "content": "{\"reasoning\": \"Clause B.I.1.5 states expressly that fees plus applicable taxes are deducted from the Fee Credit for each Transaction, and that if sufficient funds are not available in the Fee Credits, Razorpay PA is entitled to deduct the fees and taxes from the Transaction Amount instead. A zero Fee Credit balance followed by settlements arriving net of fees is exactly the outcome the clause describes, so a careful reader would answer that this is expected behaviour, not a recon bug, without needing any further fact. Whether the specific shortfall on the INR 1,180 order matches the applicable fee is a reconciliation check against their pricing, not something that changes the answer under the clauses.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"high\"}",
+ "created_at": "2026-11-27T01:48:05Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-r0-w06",
+ "fulfilled_at": "2026-11-27T01:44:19Z",
+ "latency_s": 0.0
+}

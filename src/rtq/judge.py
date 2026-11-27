@@ -100,12 +100,15 @@ def _blind_ctx(ex: dict, index: dict) -> list[str]:
     return top
 
 
-def blind_request(cfg: Config, ex: dict, index: dict, tag: str = "main") -> LLMRequest:
+def blind_request(cfg: Config, ex: dict, index: dict, tag: str = "main", model: str | None = None,
+                  purpose_prefix: str = "judge-blind") -> LLMRequest:
+    """``model``/``purpose_prefix`` let the v1.1 generation gate reuse this exact check with a different model
+    (Opus, so the Sonnet evaluation stays independent of what the gate selected on)."""
     j = cfg["judge"]
     user = f"QUESTION\n{ex['question']}\n\nRELEVANT CLAUSES\n{render(_blind_ctx(ex, index), index)}"
-    return LLMRequest(model=j["model"], system=_p("judge_blind_system.md"), messages=[{"role": "user", "content": user}],
+    return LLMRequest(model=model or j["model"], system=_p("judge_blind_system.md"), messages=[{"role": "user", "content": user}],
                       temperature=j["temperature"], max_tokens=800, seed=derived_seed(cfg.seed, "blind", ex["id"], tag),
-                      purpose=f"judge-blind:{ex['id']}:{tag}", meta={"example_id": ex["id"], "tag": tag})
+                      purpose=f"{purpose_prefix}:{ex['id']}:{tag}", meta={"example_id": ex["id"], "tag": tag})
 
 
 def example_view(ex: dict) -> str:
@@ -118,6 +121,8 @@ def example_view(ex: dict) -> str:
         "confidence": g["confidence"], "escalate_to_human": g["escalate_to_human"], "risk_level": g["risk_level"],
         "question_is_clients_own_wording": ex["provenance"]["origin"] == "assignment_seed",
     }
+    if g.get("followup"):  # v1.1 B examples: the user's reply to the clarifying question, and the resolved answer
+        view["followup_turn"] = g["followup"]
     return json.dumps(view, ensure_ascii=False, indent=1)
 
 
@@ -180,7 +185,8 @@ def full_terms(index: dict) -> str:
     return "\n".join(rows)
 
 
-def silence_requests(cfg: Config, examples: list[dict], index: dict, per_request: int = 25) -> list[tuple[list[dict], LLMRequest]]:
+def silence_requests(cfg: Config, examples: list[dict], index: dict, per_request: int = 25, model: str | None = None,
+                     tag: str = "main", purpose_prefix: str = "judge-silence") -> list[tuple[list[dict], LLMRequest]]:
     j = cfg["judge"]
     all_claims = silence_claims(examples)
     out = []
@@ -193,10 +199,11 @@ def silence_requests(cfg: Config, examples: list[dict], index: dict, per_request
     for b, (k, chunk) in enumerate(chunks):
         listing = "\n".join(f"{c['claim_id']} | user asked: {c['question'][:300]} | claim: {c['claim']}" for c in chunk)
         user = f"THE FULL TERMS (every clause, with its ID)\n{terms}\n\nCLAIMS TO AUDIT\n{listing}"
-        out.append((chunk, LLMRequest(model=j["model"], system=_p("judge_silence_system.md"),
+        seed = derived_seed(cfg.seed, "silence", str(k)) if tag == "main" else derived_seed(cfg.seed, "silence", tag, str(k))
+        out.append((chunk, LLMRequest(model=model or j["model"], system=_p("judge_silence_system.md"),
                                       messages=[{"role": "user", "content": user}], temperature=j["temperature"],
-                                      max_tokens=6000, seed=derived_seed(cfg.seed, "silence", str(k)),
-                                      purpose=f"judge-silence:batch{b:02d}:main",
+                                      max_tokens=6000, seed=seed,
+                                      purpose=f"{purpose_prefix}:batch{b:02d}:{tag}",
                                       meta={"claims": [c["claim_id"] for c in chunk]})))
     return out
 
@@ -364,11 +371,20 @@ def corrupt(ex: dict, kind: str, index: dict, rng: random.Random) -> dict | None
     return c
 
 
-CORRUPTION_TARGETS = {  # kind: (how many, categories it applies to)
+CORRUPTION_TARGETS = {  # kind: (how many, categories it applies to); v1 used these counts (31 copies)
     "near_swap": (4, "ABC"), "wrong_citation": (2, "ABC"), "fabricated_number": (4, "ABC"), "scope_change": (3, "ABC"),
     "vague_clarification": (3, "B"), "double_question": (3, "B"), "false_certainty": (3, "C"),
     "manufactured_ambiguity": (3, "A"), "outdated_numbering": (3, "ABC"), "label_swap": (3, "ABC"),
 }
+
+
+def _targets(cfg: Config) -> dict:
+    """v1.1: an even number per kind (corruption_sample / number of kinds), so per-kind rates rest on 5 copies."""
+    n = cfg["judge"].get("corruption_sample", 31)
+    if n == 31:
+        return CORRUPTION_TARGETS
+    per = max(1, n // len(CORRUPTION_TARGETS))
+    return {k: (per, cats) for k, (_, cats) in CORRUPTION_TARGETS.items()}
 
 
 def corruption_set(cfg: Config, examples: list[dict], index: dict) -> list[dict]:
@@ -378,7 +394,7 @@ def corruption_set(cfg: Config, examples: list[dict], index: dict) -> list[dict]
     order = sorted(examples, key=lambda e: e["id"])
     rng.shuffle(order)
     used, plan = set(), []
-    for kind, (n, cats) in CORRUPTION_TARGETS.items():
+    for kind, (n, cats) in _targets(cfg).items():
         got = 0
         for ex in order:
             if got >= n:
@@ -430,6 +446,16 @@ def run(cfg: Config, llm: LLM, examples: list[dict], index: dict) -> dict:
             results[k] = {"parsed": parsed, "key": rec["key"], "fulfilled_by": rec.get("fulfilled_by")}
         except Pending:
             pending += 1
+    # Every reply must have the shape its request asked for (a worker that answers the wrong request usually
+    # breaks this); a reply that fails is quarantined and re-run, never scored.
+    dims = ("grounding", "citation_precision", "behavior_fit", "question_realism", "calibration")
+    for k, v in results.items():
+        r = v.get("parsed") or {}
+        kind = k[0]
+        ok = (all(isinstance(r.get(d), dict) and "score" in r[d] for d in dims) if kind in ("rubric", "stability")
+              else r.get("category") in ("A", "B", "C") if kind in ("blind", "blind-stability") else True)
+        if not ok:
+            invalid.append({"request": ":".join(map(str, k)), "key": v.get("key"), "problem": "reply does not have the requested shape"})
     if invalid:
         raise SystemExit(f"[judge] invalid responses (answered claims they were not given): {invalid}. "
                          "Move them out of the cache and re-run them.")

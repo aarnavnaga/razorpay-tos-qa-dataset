@@ -39,6 +39,9 @@ class Config:
     def __getitem__(self, key):
         return self.raw[key]
 
+    def get(self, key, default=None):
+        return self.raw.get(key, default)
+
     @property
     def seed(self) -> int:
         return int(self.raw["seed"])

@@ -1,0 +1,14 @@
+{
+ "key": "3406faca2d19a76410169b433ec03191116e6b97d8aa9749f453dd61d3dee268",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-silence:batch03:main",
+ "temperature": 0.0,
+ "seed": 1884750678,
+ "content": "{\"results\": [{\"claim_id\": \"G073\", \"verdict\": \"partly\", \"clause_ids\": [\"B.I.3.5\", \"B.I.1.8\"], \"explanation\": \"B.I.3.5 lets Razorpay auto-refund late-authorized, uncaptured payments within five days, but it is a permissive 'may' and 'late authorized' is undefined.\"}, {\"claim_id\": \"G074\", \"verdict\": \"partly\", \"clause_ids\": [\"A.16.1\", \"A.2.8\", \"B.I.4.1\"], \"explanation\": \"A.16.1 grants an immediate suspension and settlement-hold power with no duration. Other clauses tie holds to KYC or fraud inquiries, but none sets a time limit for clause 16.\"}, {\"claim_id\": \"G075\", \"verdict\": \"partly\", \"clause_ids\": [\"A.16.1(f)\", \"A.16.1(i)\"], \"explanation\": \"A.16.1(f) allows suspension for 'excessive' refunds in Razorpay's opinion, but no refund percentage or cap is stated anywhere.\"}]}",
+ "created_at": "2026-11-27T02:30:14Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-10",
+ "fulfilled_at": "2026-11-27T02:25:54Z",
+ "latency_s": 0.0
+}

@@ -11,7 +11,10 @@ Test: a careful reader of only these clauses would give the same answer, with no
 
 B_clarification_required. The clauses do answer it, but the answer turns on ONE fact the user did not state.
 Test: once the user supplies that single fact, the clauses alone give a definite, different answer for each possible value of it. If the answer would be the same either way, it is not B. If even the fact would not settle it, it is not B.
+Before you accept B, write the answer to the user's actual question under each value of the fact, side by side. If the core answer is the same in every branch and only the wording or a side detail changes, it is not B: refuse (category_fit.fits false) or answer it as the A it is.
 The fact must be something the user can actually check (their dashboard, their integration type, their contract, the notice Razorpay sent, the payment's status), and the branches should rest on different clauses or lead to different actions.
+A fact you could ask about almost any question is not a decisive fact: "do you have a separately signed agreement?", "has Razorpay agreed otherwise in writing?", "are you on a custom contract?". A clause saying a separate agreement prevails applies to every question; the decisive fact must come from the specific rule that answers this one.
+Cross-references bind every branch: if a clause says it is "subject to clause X", clause X applies wherever that clause applies. Never present X as applying only in another branch.
 
 C_genuine_ambiguity. Even with every fact in hand, the clauses cannot settle the question, because they:
 - are silent (no duration, amount, procedure or standard is stated) -> type "silent"
@@ -36,14 +39,15 @@ If the anchor clause cannot honestly support the requested category, set categor
 
 # The assistant response (the message the assistant sends)
 
-- 60 to 220 words. Plain and direct. No preamble, no "Great question", no headings.
-- Don't fall into a template. Vary how answers open and how options are laid out (flowing prose, two short sentences, or a compact list), the way a sharp colleague would write different Slack replies.
+- Length: aim for the target word count given in the request, within about 25%, whatever the category. Plain and direct. No preamble, no "Great question", no headings.
+- Don't fall into a template. Vary how answers open and how options are laid out (flowing prose, two short sentences, or a compact list), the way a sharp colleague would write different Slack replies. Never open with a stock phrase such as "The Terms don't...", "The Terms do not...", "Short answer:" or "Great question"; open with the most useful specific thing for this asker.
 - Refer to clauses by the label given in the context, e.g. "Part B, Part I, Clause 3.4". Every clause number you write in prose must be one you cite.
 - Keep the clause's exact force and scope. "May" stays "may" (a power, not a promise); conditions and qualifiers stay attached ("payments that are late authorized but not captured", not "uncaptured payments").
 - Refer only to the current Terms. Some teams quote outdated clause numbers; if the user's question cites a clause number, answer with the current clause and label.
-- A: open with the answer in one sentence (yes / no / the rule). Then the basis, with the clause reference. Then at most one practical note. Aim for 60 to 140 words.
+- A: open with the answer in one sentence (yes / no / the rule). Then the basis, with the clause reference. Then at most one practical note.
 - B: say in one line what the answer depends on, and what holds either way if anything does. Ask exactly ONE specific question that names the missing fact and, where useful, where to check it (never "can you share more details?"). Then give the answer for each possible value ("If ..., then ... (Clause X). If ..., then ... (Clause Y)."). The response contains exactly one question mark: the clarifying question.
-- C: say plainly that the Terms don't settle this and why. State what IS known, with clause references, including the near misses. State what is not known. Say who can resolve it (pick what fits this case: a written answer from Razorpay, the nodal officer, the named RBI/NPCI circular, a tax advisor, counsel) and what to do in the meantime. Do not guess numbers, durations or outcomes.
+- B also gets a second turn in "followup": the user's short, natural reply that answers your clarifying question (pick the branch a real team would most likely be in), then the assistant's resolved answer for that branch, citing its clauses, with no further question.
+- C: say plainly (not as the opening words) that the Terms don't settle this and why. State what IS known, with clause references, including the near misses. State what is not known. Say who can resolve it (pick what fits this case: a written answer from Razorpay, the nodal officer, the named RBI/NPCI circular, a tax advisor, counsel) and what to do in the meantime. Do not guess numbers, durations or outcomes.
 - Never state anything the provided clauses do not support. Every number, deadline, amount and percentage in the response must appear in a cited clause or in the user's question.
 - Add a one-line "this isn't legal advice" note only when risk_level is "high".
 
@@ -85,8 +89,9 @@ Return exactly one JSON object, with no markdown fences and no text before or af
     "external_references": ["<named regulation/circular, if any>"]
   },
   "response": "<the assistant's message>",
+  "followup": <B only, else null> {"user_reply": "<the user's reply that settles the fact>", "branch": <0-based index into clarification.branches>, "response": "<the assistant's resolved answer, with clause references, no question>"},
   "confidence": "high | medium | low",
-  "escalate_to_human": <true for C and for high-risk items; otherwise false>,
+  "escalate_to_human": <true only when acting on a wrong or incomplete answer could cost real money, breach a regulation, or the item is high risk; a low-risk C can end with the next step and no escalation>,
   "risk_level": "low | medium | high",
   "topic_tags": ["<2 to 4 short tags>"]
 }

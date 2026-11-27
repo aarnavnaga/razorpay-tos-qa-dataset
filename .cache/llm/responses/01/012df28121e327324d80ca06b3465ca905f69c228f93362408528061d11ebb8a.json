@@ -1,0 +1,14 @@
+{
+ "key": "012df28121e327324d80ca06b3465ca905f69c228f93362408528061d11ebb8a",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-C-011:gate-r0",
+ "temperature": 0.0,
+ "seed": 803849488,
+ "content": "{\"reasoning\": \"B.I.3.1 makes the merchant's right to effect Refunds 'subject to availability of funds received in the Escrow Account', which explains why refunds on already-settled orders may fail, but no clause shown says what happens next: whether the merchant must top up a balance, whether Razorpay PA will net refunds against future settlements, or how refunds on settled Transactions are otherwise funded. B.I.3.2 and B.I.3.3 cover only initiation and routing, and the recovery clauses shown (B.II.10, B.I.2.6, B.I.4.2) address early E-Mandate settlement, EMI loan cancellations and fraud, not merchant-initiated refunds. Even with every fact, the clauses cannot settle the funding mechanism.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"silent\", \"confidence\": \"high\"}",
+ "created_at": "2026-11-27T01:48:05Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-r0-w08",
+ "fulfilled_at": "2026-11-27T01:45:14Z",
+ "latency_s": 0.0
+}

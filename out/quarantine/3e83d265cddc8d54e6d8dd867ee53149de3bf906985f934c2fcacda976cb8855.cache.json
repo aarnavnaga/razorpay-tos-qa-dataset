@@ -1,0 +1,14 @@
+{
+ "key": "3e83d265cddc8d54e6d8dd867ee53149de3bf906985f934c2fcacda976cb8855",
+ "model": "claude-sonnet-5-5",
+ "purpose": "judge-rubric:rtq-C-019:main",
+ "temperature": 0.0,
+ "seed": 1672254863,
+ "content": "{\"reasoning\": \"Part A, Clause 14.2(d) squarely covers this: if the merchant requires Razorpay to settle the Transaction Amount to a third party, then on the merchant's instructions Razorpay may settle it to that third party, fully or in part, provided the merchant represents that the third party directly interfaces as Payee with the Customers and that the merchant's annual turnover exceeds Rs 40 lakh. The user states both conditions (sellers sell to the buyer; turnover over Rs 1 crore), and 'fully or in part' accommodates sending the seller share to the seller and the commission to the merchant. No missing fact remains, so an explicit yes, with the representations, is the answer, though 'Razorpay may' leaves actual enablement to Razorpay.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"medium\"}\n",
+ "created_at": "2026-11-27T02:30:13Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-sonnet-5-5",
+ "worker": "jdg11-03",
+ "fulfilled_at": "2026-11-27T02:27:19Z",
+ "latency_s": 0.0
+}

@@ -1,0 +1,14 @@
+{
+ "key": "f931959b630830ec0db9c10902a20c6c6989bafb97ca36159513635e1915449a",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-A-019:gate-r0",
+ "temperature": 0.0,
+ "seed": 1445140965,
+ "content": "{\"reasoning\": \"The data the user describes is information made available to them under the Superior Program, which B.VIII.2.1.4 defines as 'Payments Data' and restricts to use solely for participating in the Program. The same clause expressly names credit scoring as a prohibited unauthorised purpose, so building an internal credit score to offer deferred payment is not allowed. No missing fact or judgment call changes this, so a careful reader of these clauses alone would give the same direct 'no'.\", \"category\": \"A\", \"decisive_fact\": null, \"ambiguity_type\": null, \"confidence\": \"high\"}",
+ "created_at": "2026-11-27T01:48:05Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-r0-w10",
+ "fulfilled_at": "2026-11-27T01:44:21Z",
+ "latency_s": 0.0
+}

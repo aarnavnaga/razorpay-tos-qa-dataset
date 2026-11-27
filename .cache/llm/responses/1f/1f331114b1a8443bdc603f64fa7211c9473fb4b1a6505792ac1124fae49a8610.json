@@ -1,0 +1,14 @@
+{
+ "key": "1f331114b1a8443bdc603f64fa7211c9473fb4b1a6505792ac1124fae49a8610",
+ "model": "claude-opus-5-5",
+ "purpose": "gate-blind:rtq-C-016:gate-r0",
+ "temperature": 0.0,
+ "seed": 1692724116,
+ "content": "{\"reasoning\": \"The only clauses on reviewing and reporting transactions, B.I.6.5 and A.2.7, give Razorpay PA a right to monitor, review and report transactions or disclose information 'as required under the Master Directions, Applicable Laws and Razorpay PA policies', but none of those Master Directions, laws or internal policies is set out in the clauses. So the Terms contain no concrete, self-contained trigger the merchant could point the customer to, and they say nothing about whether or when the customer would be told of a review or report. No additional fact from the user would resolve this, because the operative standard sits in external regulation whose content is not given, with an added layer of unpublished Razorpay policy.\", \"category\": \"C\", \"decisive_fact\": null, \"ambiguity_type\": \"external_reference\", \"confidence\": \"high\"}",
+ "created_at": "2026-11-27T01:48:05Z",
+ "backend": "batch",
+ "fulfilled_by": "claude-opus-5-5",
+ "worker": "gate-r0-w06",
+ "fulfilled_at": "2026-11-27T01:44:52Z",
+ "latency_s": 0.0
+}
