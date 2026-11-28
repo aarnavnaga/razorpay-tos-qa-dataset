@@ -106,7 +106,7 @@ class Gold(_Strict):
     clarification: Clarification | None
     ambiguity: Ambiguity | None
     citations: list[Citation]
-    followup: FollowUp | None = None  # v1.1 B examples; absent on A, C and kept v1 examples
+    followup: FollowUp | None = None  # B examples; absent on A and C (and on B examples from the first pass)
     confidence: Literal["high", "medium", "low"]
     escalate_to_human: bool
     risk_level: Literal["low", "medium", "high"]
@@ -130,7 +130,7 @@ class Generator(_Strict):
     model: str
     backend: str
     fulfilled_by: str | None
-    sampling_enforced: bool  # False for the batch backend: temperature/seed were requested, not applied
+    sampling_enforced: bool  # True for the API; False when temperature/seed were requested but not applied
     temperature: float
     seed: int
     request_key: str

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
 
 from .config import Config
 from .parse import content_sha256, parse_file, write_index

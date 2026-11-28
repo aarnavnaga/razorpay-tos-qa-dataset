@@ -21,7 +21,7 @@ from pathlib import Path
 
 from .config import Config, derived_seed
 from .context import render
-from .llm import LLM, LLMRequest, Pending, write_manifest
+from .llm import LLM, LLMRequest, write_manifest
 from .validate import parse_output  # noqa: F401  (re-exported for symmetry)
 
 PROMPTS = Path(__file__).resolve().parents[2] / "prompts"
@@ -129,7 +129,7 @@ def example_view(ex: dict) -> str:
 def rubric_request(cfg: Config, ex: dict, index: dict, tag: str = "main") -> LLMRequest:
     j = cfg["judge"]
     # No run tag in the prompt: corrupted copies and stability re-runs must be indistinguishable from
-    # ordinary examples. They differ only by seed, which makes their cache keys distinct.
+    # ordinary examples. They differ only by seed, which makes their requests distinct.
     user = f"EXAMPLE\n{example_view(ex)}\n\nCLAUSE TEXT (ground truth)\n{render(_ctx_ids(ex, index), index)}"
     return LLMRequest(model=j["model"], system=_p("judge_rubric_system.md"), messages=[{"role": "user", "content": user}],
                       temperature=j["temperature"], max_tokens=j["max_tokens"],
@@ -141,9 +141,8 @@ def rubric_request(cfg: Config, ex: dict, index: dict, tag: str = "main") -> LLM
 _GAP_SENT = re.compile(r"\b(?:terms?|they|nothing|it)\b[^.?!]{0,40}\b(?:don't|doesn't|do not|does not|never|not)\b[^.?!]{0,30}\b"
                        r"(?:say|specify|define|address|settle|cover|state|set|give|tell|mention|answer)|\bsilent\b|\bno (?:rule|cap|limit|"
                        r"timeline|threshold|definition|maximum|deadline)\b", re.I)
-# v1.1: the v1 pattern missed gap claims phrased about "the clauses" or "Clause N", or as "have no ..." / "don't
-# spell out". Claims it adds are appended after the v1 claims (G100+) in their own batches, so the v1 audit
-# requests, and their cached answers, are unchanged.
+# A second pattern catches gap claims phrased about "the clauses" or "Clause N", or as "have no ..." / "don't spell
+# out". Its claims are numbered after the first pattern's and audited in their own batches.
 _GAP_SENT_V11 = re.compile(
     r"\b(?:terms?|they|nothing|it|clauses?|clause\s+\d[\w.()]*)\b[^.?!]{0,60}?"
     r"(?:\b(?:don't|doesn't|do not|does not|never|not)\b[^.?!]{0,40}\b(?:say|specify|define|address|settle|cover|"
@@ -389,7 +388,7 @@ def _targets(cfg: Config) -> dict:
 
 def corruption_set(cfg: Config, examples: list[dict], index: dict) -> list[dict]:
     """Seeded: for each kind, corrupt examples drawn from the categories it applies to, each source example
-    used once, so no worker could ever compare two corrupted copies of one example."""
+    used once, so the judge never sees two corrupted copies of one example."""
     rng = random.Random(derived_seed(cfg.seed, "corruptions"))
     order = sorted(examples, key=lambda e: e["id"])
     rng.shuffle(order)
@@ -432,22 +431,17 @@ def run(cfg: Config, llm: LLM, examples: list[dict], index: dict) -> dict:
     for n, (chunk, r) in enumerate(silence):
         reqs[("silence", f"batch{n:02d}")] = r
 
-    results, pending, invalid = {}, 0, []
+    results, invalid = {}, []
     for k, r in reqs.items():
-        try:
-            rec = llm.complete(r)
-            parsed = _json(rec["content"])
-            if k[0] == "silence":  # the audit must answer exactly the claims it was given
-                got = [x.get("claim_id") for x in (parsed or {}).get("results", [])]
-                if set(got) != set(r.meta["claims"]):
-                    invalid.append({"request": r.purpose, "key": rec["key"], "expected": r.meta["claims"][:3],
-                                    "got": got[:3]})
-                    continue
-            results[k] = {"parsed": parsed, "key": rec["key"], "fulfilled_by": rec.get("fulfilled_by")}
-        except Pending:
-            pending += 1
-    # Every reply must have the shape its request asked for (a worker that answers the wrong request usually
-    # breaks this); a reply that fails is quarantined and re-run, never scored.
+        rec = llm.complete(r)
+        parsed = _json(rec["content"])
+        if k[0] == "silence":  # the audit must answer exactly the claims it was given
+            got = [x.get("claim_id") for x in (parsed or {}).get("results", [])]
+            if set(got) != set(r.meta["claims"]):
+                invalid.append({"request": r.purpose, "key": rec["key"], "expected": r.meta["claims"][:3], "got": got[:3]})
+                continue
+        results[k] = {"parsed": parsed, "key": rec["key"], "fulfilled_by": rec.get("fulfilled_by")}
+    # Every reply must have the shape its request asked for; one that doesn't is reported, never scored.
     dims = ("grounding", "citation_precision", "behavior_fit", "question_realism", "calibration")
     for k, v in results.items():
         r = v.get("parsed") or {}
@@ -457,13 +451,11 @@ def run(cfg: Config, llm: LLM, examples: list[dict], index: dict) -> dict:
         if not ok:
             invalid.append({"request": ":".join(map(str, k)), "key": v.get("key"), "problem": "reply does not have the requested shape"})
     if invalid:
-        raise SystemExit(f"[judge] invalid responses (answered claims they were not given): {invalid}. "
-                         "Move them out of the cache and re-run them.")
-    if pending:
-        return {"status": "pending", "pending": pending, "llm": llm.stats}
+        raise SystemExit(f"[judge] replies without the requested shape, not scored: {invalid}. Re-run the judge.")
 
     out_dir = cfg.path("out_dir")
-    write_manifest([llm.cache.get(v["key"]) for v in results.values()], out_dir / "llm_manifest_judge.jsonl")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    write_manifest([llm.get(v["key"]) for v in results.values()], out_dir / "llm_manifest_judge.jsonl")
     with (out_dir / "judgments.jsonl").open("w") as f:
         for (kind, eid), v in results.items():
             f.write(json.dumps({"kind": kind, "example_id": eid, "request_key": v["key"],
@@ -477,4 +469,4 @@ def run(cfg: Config, llm: LLM, examples: list[dict], index: dict) -> dict:
         for c in corrupted:
             f.write(json.dumps({"id": c["id"], "source_id": c["id"].split("~")[0], "corruption": c["corruption"],
                                 "category": c["category"], "response": c["gold"]["response"]}, ensure_ascii=False) + "\n")
-    return {"status": "done", "n_requests": len(reqs), "llm": llm.stats}
+    return {"requests": len(reqs), "llm": llm.stats}

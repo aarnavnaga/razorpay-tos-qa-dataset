@@ -1,11 +1,8 @@
-"""The live backend sends exactly the Message Batches params; cache and batch exchange are keyed by prompt."""
-import json
+"""The backend sends exactly the Messages API params; a run sends an identical request once and keeps nothing."""
 import sys
 import types
 
-import pytest
-
-from rtq.llm import LLM, BatchBackend, Cache, CacheMiss, LLMRequest, Pending, ReplayBackend
+from rtq.llm import LLM, LLMRequest, write_manifest
 
 
 def _req(**kw):
@@ -21,9 +18,7 @@ def test_key_depends_on_prompt_not_metadata():
     assert _req().key() != _req(seed=8).key()
 
 
-def test_anthropic_backend_with_stub(monkeypatch, tmp_path):
-    calls = []
-
+def _stub(monkeypatch, calls):
     class Resp:
         content = [types.SimpleNamespace(type="text", text="ok")]
         model = "claude-opus-5-5"
@@ -36,27 +31,24 @@ def test_anthropic_backend_with_stub(monkeypatch, tmp_path):
             self.messages = types.SimpleNamespace(create=lambda **p: calls.append(p) or Resp())
 
     monkeypatch.setitem(sys.modules, "anthropic", types.SimpleNamespace(Anthropic=Client))
-    from rtq.llm import AnthropicBackend
 
-    llm = LLM(Cache(tmp_path), AnthropicBackend())
+
+def test_anthropic_backend_sends_messages_params_and_logs_each_call(monkeypatch, tmp_path):
+    calls = []
+    _stub(monkeypatch, calls)
+    llm = LLM()
     r = _req()
     assert llm.complete(r)["content"] == "ok"
-    assert calls == [r.batch_params()]            # identical bytes to a Message Batches request
-    assert llm.complete(r)["content"] == "ok"      # second call is a cache hit
-    assert len(calls) == 1
+    assert calls == [r.params()]
+    assert llm.complete(r)["content"] == "ok"   # an identical request within the run is sent once
+    assert len(calls) == 1 and llm.stats == {"calls": 1, "reused": 1}
+    write_manifest(list(llm.records.values()), tmp_path / "log.jsonl")
+    assert (tmp_path / "log.jsonl").read_text().count("\n") == 1
 
 
-def test_batch_roundtrip_and_replay(tmp_path):
-    bd = tmp_path / "batch"
-    llm = LLM(Cache(tmp_path / "cache"), BatchBackend(bd))
-    r = _req()
-    with pytest.raises(Pending):
-        llm.complete(r)
-    req_file = bd / "requests" / f"{r.key()}.json"
-    assert json.loads(req_file.read_text())["anthropic_batch_request"]["params"] == r.batch_params()
-    (bd / "responses" / f"{r.key()}.json").write_text(json.dumps({"key": r.key(), "content": "done", "fulfilled_by": "m"}))
-    assert llm.complete(r)["content"] == "done"
-    replay = LLM(Cache(tmp_path / "cache"), ReplayBackend())
-    assert replay.complete(r)["content"] == "done"
-    with pytest.raises(CacheMiss):
-        replay.complete(_req(seed=99))
+def test_a_new_run_calls_the_model_again(monkeypatch):
+    calls = []
+    _stub(monkeypatch, calls)
+    LLM().complete(_req())
+    LLM().complete(_req())
+    assert len(calls) == 2

@@ -248,61 +248,20 @@ def build_plan(cfg: Config, index: dict[str, dict]) -> list[dict]:
                 s["persona"], s["style"] = p_order[i % len(p_order)], s_order[i % len(s_order)]
 
     # Clause context, assembled once in plan order with a cap on how many slots any non-anchor
-    # "nearby" clause can appear in, so the same nearest rule doesn't surface in answer after answer.
+    # "nearby" clause can appear in, so the same nearest rule doesn't surface in answer after answer. Every
+    # Part the window pulls in brings its scope clause (part_scope), and each slot gets a response-length
+    # target drawn from ranges that overlap across categories, so length doesn't give the label away.
     usage = Counter()
     cap = cfg["generation"].get("related_clause_cap", 5)
     for s in slots:
+        s["target_words"] = random.Random(derived_seed(cfg.seed, "target_words", s["slot_id"])).choice(TARGET_WORDS[s["category"]])
+        s["part_scope"] = True
         s["context_ids"] = assemble(s["anchor_clause_ids"], s["category"], index, cfg["generation"]["context_max_chars"],
-                                    extra_ids=s.get("extra_context_ids", []), usage=usage, usage_cap=cap)
+                                    extra_ids=s.get("extra_context_ids", []), usage=usage, usage_cap=cap, part_scope=True)
     return slots
 
 
 TARGET_WORDS = {"A": [80, 110, 140, 170], "B": [110, 140, 170, 200], "C": [110, 140, 170, 200]}
-
-
-def build_plan_v11(cfg: Config, index: dict[str, dict]) -> list[dict]:
-    """v1.1 re-plans only what it regenerates. Kept slots are copied from the v1 plan unchanged (their v1
-    examples ship as they are); every slot in the redo list, and every reserve, gets the v1.1 clause window
-    (each pulled-in Part's scope clauses pinned), a response-length target drawn from a range that overlaps
-    across categories, and the corrected seed definitions. Re-planning everything instead would shift anchors
-    for kept slots, because anchors are chosen in one shared pass."""
-    v = cfg["v11"]
-    base = [json.loads(l) for l in (cfg.root / v["base_plan"]).read_text().splitlines() if l.strip()]
-    redo = json.loads((cfg.root / v["redo"]).read_text())["slots"]
-    return _current_rules(cfg, index, base, redo)
-
-
-def build_plan_fresh(cfg: Config, index: dict[str, dict]) -> list[dict]:
-    """A fresh run (``--seed``): plan every slot from the run's seed, and give every slot the current rules."""
-    return _current_rules(cfg, index, build_plan(cfg, index), None)
-
-
-def _current_rules(cfg: Config, index: dict[str, dict], base: list[dict], redo) -> list[dict]:
-    """Keep the slots not in ``redo``; give the rest the current clause window and length target. ``redo=None``
-    means every slot (a fresh run)."""
-    seeds = {s["slot_id"]: s for s in ASSIGNMENT_SEEDS}
-    usage = Counter()
-    cap = cfg["generation"].get("related_clause_cap", 5)
-    out = []
-    for s in base:
-        s = dict(s)
-        if redo is None:
-            s["v11"] = "reserve" if s.get("reserve") else "redo"
-        elif s["slot_id"] not in redo and not s.get("reserve"):
-            s["v11"] = "keep"
-            out.append(s)
-            continue
-        else:
-            s["v11"] = "redo" if s["slot_id"] in redo else "reserve"
-        if s["slot_id"] in seeds:  # the corrected seed definition (category, hint, note)
-            for k in ("category", "hint", "note", "extra_context_ids", "fixed_question"):
-                s[k] = seeds[s["slot_id"]].get(k, s.get(k))
-        rng = random.Random(derived_seed(cfg.seed, "target_words", s["slot_id"]))
-        s["target_words"] = rng.choice(TARGET_WORDS[s["category"]])
-        s["context_ids"] = assemble(s["anchor_clause_ids"], s["category"], index, cfg["generation"]["context_max_chars"],
-                                    extra_ids=s.get("extra_context_ids", []), usage=usage, usage_cap=cap, part_scope=True)
-        out.append(s)
-    return out
 
 
 def write_plan(slots: list[dict], path):

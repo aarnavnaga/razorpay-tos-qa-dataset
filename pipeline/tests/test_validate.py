@@ -131,7 +131,7 @@ def test_review_false_negatives_now_fail(res):
 
 
 def test_calibration_round_phrasings(res):
-    """Phrasings from the first generation batch that v1.0 wrongly rejected (see analysis/validator_calibration.md)."""
+    """Phrasings from the first generation run that the first version of the validators wrongly rejected."""
     for opener in ["The Terms don't give you a number for this.", "There's no concrete rule in the Terms you can point to.",
                    "The Terms set no refund cap or percentage here.", "The word excessive is never defined anywhere."]:
         c = _c(opener + " Part B, Part I, Clause 3.2 says fees remain payable on each transaction; ask Razorpay in writing "
@@ -228,54 +228,28 @@ def test_v11_window_pins_other_parts_scope():
     assert {"B.VIII.intro.1", "B.VIII.1.1", "B.VIII.3.1"} <= set(new)
 
 
-def test_fresh_seed_plans_every_slot_with_new_requests():
-    """A new seed is a new run: every slot is planned and written fresh (nothing is kept from the first pass), and
-    no writing request it sends can be answered from the committed cache. The committed seed's requests can."""
+def test_the_seed_decides_the_plan():
+    """Same seed, same plan (so a run can be re-planned exactly); a new seed changes the writing requests."""
     import json
     from pathlib import Path as P
 
     import pytest
     from rtq.config import Config
     from rtq.generate import build_request
-    from rtq.llm import Cache
-    from rtq.plan import build_plan_fresh, build_plan_v11
+    from rtq.plan import build_plan
 
-    root = P(__file__).resolve().parents[1]
-    p = root / "data" / "derived" / "clauses.jsonl"
+    p = P(__file__).resolve().parents[1] / "data" / "derived" / "clauses.jsonl"
     if not p.exists():
         pytest.skip("needs the snapshot (python -m rtq snapshot && python -m rtq ingest)")
     idx = {json.loads(l)["id"]: json.loads(l) for l in p.read_text().splitlines() if l.strip()}
-    cache = Cache(root / ".cache" / "llm")
 
-    def hits(cfg, slots):
-        return sum(cache.get(build_request(cfg, s, s["anchor_clause_ids"], idx, 0)[0].key()) is not None for s in slots)
+    def plan(seed):
+        cfg = Config.load()
+        cfg.use_seed(seed)
+        return cfg, build_plan(cfg, idx)
 
-    base = Config.load()
-    redo = [s for s in build_plan_v11(base, idx) if s["v11"] == "redo"]
-    assert hits(base, redo) > 0  # the committed run replays
-
-    cfg = Config.load()
-    cfg.use_seed(42)
-    fresh = build_plan_fresh(cfg, idx)
-    assert cfg.fresh and {s["v11"] for s in fresh} == {"redo", "reserve"}
-    assert hits(cfg, fresh) == 0
-
-
-def test_hand_review_applies_only_to_the_reviewed_file(tmp_path):
-    """The grader grades any JSONL. My hand review (analysis/) is used only for the exact file it was done on, and
-    generation's records only for the file generate just wrote."""
-    from pathlib import Path as P
-
-    import pytest
-    from rtq.config import Config
-
-    ds = P(__file__).resolve().parents[2] / "dataset.jsonl"
-    if not ds.exists():
-        pytest.skip("needs the submitted dataset.jsonl")
-    cfg = Config.load()
-    cfg.raw["eval_dataset"] = str(ds)
-    assert cfg.reviewed
-    edited = tmp_path / "dataset_edited.jsonl"
-    edited.write_bytes(ds.read_bytes().replace(b"?", b"??", 1))
-    cfg.raw["eval_dataset"] = str(edited)
-    assert not cfg.reviewed and not cfg.with_generation_records
+    (c1, a), (_, b), (c3, c) = plan(1), plan(1), plan(2)
+    assert a == b
+    keys = lambda cfg, slots: {build_request(cfg, s, s["anchor_clause_ids"], idx, 0)[0].key() for s in slots}  # noqa: E731
+    assert not keys(c1, a) & keys(c3, c)
+    assert len([s for s in a if not s["reserve"]]) >= 45

@@ -2,17 +2,13 @@
 pipeline/data/snapshot/terms_annotated.html
 pipeline/data/derived/
 pipeline/data/clause_catalog.jsonl
-pipeline/runs/
-# LLM request bodies embed clause text; only response-side cache entries are committed.
-pipeline/.cache/llm/requests/
-# Outputs the pipeline regenerates on every run. The two deliverables are copied to the repo root.
+# Outputs the pipeline writes on every run.
 pipeline/out/
+/dataset_seed*.jsonl
+/*_eval.md
 __pycache__/
 *.egg-info/
 .pytest_cache/
 .venv/
 .DS_Store
 dist/
-# Fresh runs (./generate_dataset.sh anthropic <seed>) write next to the submitted files.
-/dataset_seed*.jsonl
-/eval_summary_seed*.md
