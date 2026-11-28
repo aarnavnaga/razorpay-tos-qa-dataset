@@ -1,37 +1,4 @@
-# Files kept in the repo but left out of the submission ZIP (scripts/build_submission.sh uses git archive).
-# Writing a grader doesn't need:
-docs/ export-ignore
-analysis/limitations.md export-ignore
-analysis/predictions.md export-ignore
-analysis/validator_calibration.md export-ignore
-analysis/validator_v10_groups.json export-ignore
-analysis/human_audit.csv export-ignore
-out/eval_details.md export-ignore
-out/v1/eval_summary.md export-ignore
-out/v1/worst3.md export-ignore
-out/v1/limitations.md export-ignore
-# Outputs the pipeline regenerates on every run:
-out/quarantine/ export-ignore
-out/eval_metrics.json export-ignore
-out/quality.jsonl export-ignore
-out/plan.jsonl export-ignore
-out/gate.jsonl export-ignore
-out/rejected.jsonl export-ignore
-out/judgments.jsonl export-ignore
-out/corruptions.jsonl export-ignore
-out/silence_claims.jsonl export-ignore
-out/generation_trail.json export-ignore
-out/llm_manifest_generate.jsonl export-ignore
-out/llm_manifest_gate.jsonl export-ignore
-out/llm_manifest_judge.jsonl export-ignore
-out/v1/corruptions.jsonl export-ignore
-out/v1/silence_claims.jsonl export-ignore
-out/v1/llm_manifest_generate.jsonl export-ignore
-out/v1/llm_manifest_judge.jsonl export-ignore
-out/v1/generation_trail.json export-ignore
-out/v1/rejected.jsonl export-ignore
-out/v1/silence_review.json export-ignore
-# Repo tooling:
-scripts/build_submission.sh export-ignore
+# Left out of the submission ZIP (pipeline/scripts/build_submission.sh uses git archive):
+pipeline/scripts/build_submission.sh export-ignore
 .gitattributes export-ignore
 .gitignore export-ignore

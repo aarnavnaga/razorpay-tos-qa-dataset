@@ -1,6 +1,6 @@
 # Razorpay Terms Q&A dataset
 
-This builds a training dataset for an AI assistant that answers an engineering team's questions about the
+A training dataset for an AI assistant that answers an engineering team's questions about the
 [Razorpay Terms of Use](https://razorpay.com/terms). For every question, the assistant has to pick the right move:
 
 - **A:** answer it and cite the clause;
@@ -11,16 +11,19 @@ This builds a training dataset for an AI assistant that answers an engineering t
 
 | what | where |
 |---|---|
-| the dataset: 54 examples (20 A, 17 B, 17 C) | [`out/dataset.jsonl`](out/dataset.jsonl) |
-| the evaluation: scoring dimensions, results (39 of 54 pass every check) and the three worst examples | [`out/eval_summary.md`](out/eval_summary.md) |
-| the script | [`run_pipeline.sh`](run_pipeline.sh), which runs the code in [`src/rtq/`](src/rtq/), with its prompts in `prompts/`, settings in `config/` and 35 tests in `tests/` |
-| inputs the script reads | `data/` (hashes pinning my copy of the Terms), `analysis/` (the clause-text review), `out/v1/` (the first run, which this one builds on) and `.cache/llm/` (the saved model responses, which make the run replay exactly) |
+| the dataset: 54 examples (20 A, 17 B, 17 C) | [`dataset.jsonl`](dataset.jsonl) |
+| the evaluation: scoring dimensions, results (39 of 54 pass every check) and the three worst examples | [`eval_summary.md`](eval_summary.md) |
+| the script that generates the dataset | [`pipeline/generate_dataset.sh`](pipeline/generate_dataset.sh) |
+| the script that evaluates it | [`pipeline/evaluate_dataset.sh`](pipeline/evaluate_dataset.sh) |
+| the code behind both | `pipeline/src/rtq/`, with prompts in `pipeline/prompts/`, settings in `pipeline/config/` and 35 tests in `pipeline/tests/` |
+| inputs the code reads | `pipeline/data/` (hashes pinning my copy of the Terms), `pipeline/analysis/` (the clause-text review and the hand-written worst three), `pipeline/out/v1/` (the first run, which this one builds on) and `pipeline/.cache/llm/` (the saved model responses, which make both scripts replay exactly) |
 
 ## Setup
 
 You need Python 3.10 or newer.
 
 ```bash
+cd pipeline
 pip install -e ".[dev,snapshot,anthropic]"
 python -m playwright install chromium
 ```
@@ -31,32 +34,44 @@ browser, so you need a network connection the first time.
 ## Run
 
 ```bash
-./run_pipeline.sh
+cd pipeline
+./generate_dataset.sh     # writes ../dataset.jsonl
+./evaluate_dataset.sh     # writes ../eval_summary.md
+python -m pytest -q       # the 35 tests
 ```
 
-This runs every step below in order and takes under a minute. It makes no model calls: it replays the saved
-responses in `.cache/llm/` and rebuilds `out/dataset.jsonl` and `out/eval_summary.md` byte for byte.
+Both scripts make no model calls by default: they replay the saved responses in `.cache/llm/` and rebuild
+`dataset.jsonl` and `eval_summary.md` byte for byte. Each takes under a minute.
 
-To generate fresh examples instead, set `ANTHROPIC_API_KEY` and run `./run_pipeline.sh anthropic`. The examples and
-the scores will then differ from the ones here.
+To make fresh model calls instead, set `ANTHROPIC_API_KEY` and add `anthropic`, for example
+`./generate_dataset.sh anthropic`. The examples and the scores will then differ from the ones here.
 
-## The pipeline, step by step
+## How the dataset is generated: `generate_dataset.sh`
 
-| step | command | what happens | writes |
+| step | command | what happens | writes (in `pipeline/`) |
 |---|---|---|---|
 | 1. Download | `python -m rtq snapshot` | Headless Chromium opens razorpay.com/terms and records each clause number the way the page shows it ("3(d)"), not just the way the Terms cite it ("3.4"). | `data/snapshot/` |
 | 2. Parse | `python -m rtq ingest` | The page becomes 560 clauses. Each ID includes its Part, because `A.3.4` (daily reconciliation) and `B.I.3.4` (fees after a refund) are different rules. The copy is checked against my pinned hashes, and the run stops if Razorpay has changed the page. | `data/derived/clauses.jsonl` |
 | 3. Plan | `python -m rtq plan` | Picks 66 example slots: the brief's 7 seed questions, 15 hand-written scenarios, and 44 clauses ranked by what they contain (numbers and prohibitions suit A, conditions suit B, discretion and references to outside rules suit C). Each slot gets a category, an anchor clause, the clauses the writer may see, and a persona and writing style. | `out/plan.jsonl` |
-| 4. Write | `python -m rtq generate` | For each slot, Claude Opus 5.5 first checks that the category fits the clause (if not, the slot moves to a backup clause), then writes the example as JSON: question, answer, cited quotes, and the B or C block. | (in memory) |
-| 5. Check in code | (part of `generate`) | Every quote must appear word for word in the clause it cites; every clause must exist and be one the writer saw; every number must appear in a cited clause or the question; A asks nothing; B asks exactly one question and cites each outcome. A failure gets one repair turn with the error list, then is dropped. | (in memory) |
-| 6. Re-check before shipping | (part of `generate`) | Two more Opus calls per example. One labels it A, B or C from the question and clauses alone, and must match. The other tests every "the Terms don't say" claim against the whole document, and must find none answered elsewhere. A failure gets one retry, then is dropped; the brief's own seed questions always ship, with any objection noted. | `out/dataset.jsonl` |
-| 7. Judge | `python -m rtq judge` | Claude Sonnet 5.5, a different model, scores each example on five dimensions plus a checklist and flags, re-labels it blind, and checks its "the Terms don't say" claims against the whole document. It is also tested on 50 deliberately broken copies and judges 21 examples twice. | `out/judgments.jsonl` |
-| 8. Report | `python -m rtq report` | Turns the judgments into the evaluation summary, and marks each example clean or flagged. | `out/eval_summary.md`, `out/quality.jsonl` |
+| 4. Write | `python -m rtq generate` | For each slot, Claude Opus 5.5 first checks that the category fits the clause (if not, the slot moves to a backup clause), then writes the example as JSON: question, answer, cited quotes, and the B or C block. | |
+| 5. Check in code | (part of `generate`) | Every quote must appear word for word in the clause it cites; every clause must exist and be one the writer saw; every number must appear in a cited clause or the question; A asks nothing; B asks exactly one question and cites each outcome. A failure gets one repair turn with the error list, then is dropped. | |
+| 6. Re-check before shipping | (part of `generate`) | Two more Opus calls per example. One labels it A, B or C from the question and clauses alone, and must match. The other tests every "the Terms don't say" claim against the whole document, and must find none answered elsewhere. A failure gets one retry, then is dropped; the brief's own seed questions always ship, with any objection noted. | `out/dataset.jsonl`, copied to `../dataset.jsonl` |
 
-The committed run made 69 writing calls, 91 re-check calls and 204 judge calls. 26 examples were carried over
-unchanged from the first run (`out/v1/`); the other 28 were written in this one.
+Step 6 is a filter on what goes into the dataset, not the evaluation: the evaluation below uses a different model.
+The committed run made 69 writing calls and 91 re-check calls. 26 examples were carried over unchanged from the
+first run (`pipeline/out/v1/`); the other 28 were written in this one.
 
-## The output: `out/dataset.jsonl`
+## How the dataset is evaluated: `evaluate_dataset.sh`
+
+| step | command | what happens | writes (in `pipeline/`) |
+|---|---|---|---|
+| 7. Judge | `python -m rtq judge` | Claude Sonnet 5.5, a different model from the writer, judges every example: five scores from 1 to 5 plus a checklist and flags, a blind A/B/C label from the question and clauses alone, and a check of every "the Terms don't say" claim against the whole document. To test the judge itself, it also scores 50 deliberately broken copies and judges 21 examples twice. | `out/judgments.jsonl` |
+| 8. Report | `python -m rtq report` | Turns the judgments into the evaluation summary, and marks each example clean or flagged. | `out/eval_summary.md`, copied to `../eval_summary.md`; `out/quality.jsonl` |
+
+The committed run made 204 judge calls. The scoring dimensions, the pass rule and the results are in
+[`eval_summary.md`](eval_summary.md).
+
+## The output: `dataset.jsonl`
 
 Each line is one JSON object: an engineer's question with its answer key attached. The fields are what a compliance
 assistant needs to get right:
@@ -115,7 +130,7 @@ I pinned both.
 
 | output | deterministic? | why |
 |---|---|---|
-| the Terms page | **no** | Razorpay can edit it at any time. My capture (26 November 2026) is pinned by hashes in `data/snapshot/snapshot.lock.json`. If the live page has changed, step 2 stops and lists the changed clauses, because an example citing a changed clause may no longer be true. |
+| the Terms page | **no** | Razorpay can edit it at any time. My capture (26 November 2026) is pinned by hashes in `pipeline/data/snapshot/snapshot.lock.json`. If the live page has changed, step 2 stops and lists the changed clauses, because an example citing a changed clause may no longer be true. |
 | the parsed clauses | yes | a pure function of the captured page |
 | the plan | yes | driven by the seeds below |
 | the examples, the re-checks, the judge's scores | **no**, on a fresh run | A hosted model can answer the same request differently, even at temperature 0. So every response is saved under a hash of its request, and a replay reads those files back. That is what makes the rerun exact, not the sampling settings. |
@@ -127,17 +142,17 @@ enforced, and requests answered by the same agent (up to 5) shared its context.
 
 ## Seeds
 
-There is one global seed, `20261125`, in [`config/pipeline.yaml`](config/pipeline.yaml). Every other seed is
-derived from it by hashing (`sha256` of the parts, mod 2^31).
+There is one global seed, `20261125`, in [`pipeline/config/pipeline.yaml`](pipeline/config/pipeline.yaml). Every
+other seed is derived from it by hashing (`sha256` of the parts, mod 2^31).
 
 | where | seed | what it decides |
 |---|---|---|
-| planning (`src/rtq/plan.py`) | `20261125` | the small random tie-break when ranking candidate clauses |
+| planning (`pipeline/src/rtq/plan.py`) | `20261125` | the small random tie-break when ranking candidate clauses |
 | | `sha256(seed:persona:<category>)`, `sha256(seed:style:<category>)` | which persona and writing style each question gets |
 | | `sha256(seed:target_words:<slot>)` | the target answer length for each example written in this run |
-| writing (`src/rtq/generate.py`) | `sha256(seed:generate:<slot>:<anchor clauses>:<attempt>)` | the seed sent with each writing request |
-| judging (`src/rtq/judge.py`) | `sha256(seed:rubric:<example>:<tag>)`, `sha256(seed:blind:<example>:<tag>)`, `sha256(seed:silence:<first claim>)` | the seed sent with each judge request; the step-6 re-checks use the same ones with the tag `gate-<round>` |
-| judge testing (`src/rtq/judge.py`) | `sha256(seed:corruptions)`, `sha256(seed:stability)` | which examples get deliberately broken copies, and which get judged twice |
+| writing (`pipeline/src/rtq/generate.py`) | `sha256(seed:generate:<slot>:<anchor clauses>:<attempt>)` | the seed sent with each writing request |
+| judging (`pipeline/src/rtq/judge.py`) | `sha256(seed:rubric:<example>:<tag>)`, `sha256(seed:blind:<example>:<tag>)`, `sha256(seed:silence:<first claim>)` | the seed sent with each judge request; the step-6 re-checks use the same ones with the tag `gate-<round>` |
+| judge testing (`pipeline/src/rtq/judge.py`) | `sha256(seed:corruptions)`, `sha256(seed:stability)` | which examples get deliberately broken copies, and which get judged twice |
 
 The Anthropic API doesn't take a seed, so for Claude calls the seed only becomes part of the cache key and the saved
 record. The order in which requests were split between agents comes from the request count, not the seed; it never
