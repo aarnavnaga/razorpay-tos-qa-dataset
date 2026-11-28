@@ -38,8 +38,9 @@ def build_index(cfg: Config, update_lock: bool = False, allow_drift: bool = Fals
             print(f"[ingest] {len(v['changed'])} changed, {len(v['added'])} added, {len(v['removed'])} removed clauses "
                   f"-> {report.relative_to(cfg.root)}")
             if v["status"] == "wording_changed" and not allow_drift:
-                raise SystemExit("Razorpay's wording changed since the locked snapshot. Re-run with --allow-drift to continue: "
-                                 "affected examples will fail quote verification and are listed by `python -m rtq check-drift`.")
+                raise SystemExit("Razorpay's wording changed since the locked snapshot, so examples quoting a changed clause "
+                                 "may no longer be true. Re-run with --allow-drift to continue anyway, or accept the new page "
+                                 "with `python -m rtq ingest --update-lock`.")
             if v["status"] == "parser_changed" and not allow_drift:
                 raise SystemExit("Parser output changed. Run the tests, then `python -m rtq ingest --update-lock`.")
 

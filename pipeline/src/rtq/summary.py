@@ -111,9 +111,9 @@ def build(cfg: Config) -> Path:
                  f"The blind call repeated {round(st['blind_rerun_agreement'] * st['n'])}/{st['n']} times.")
     L.append("- **It checks what an answer says, not what it leaves out.** An answer that skips a clause the facts "
              "trigger, such as a deadline, can still pass. Finding those takes a read against the clause text.")
-    L.append("- **The blind call is partly selection.** In a dataset from this pipeline, every example already passed the "
-             "same blind check before it shipped, so its agreement is high by construction; the rubric score is the "
-             "independent number.\n")
+    L.append("- **The blind call is partly selection.** In a dataset from this pipeline, every example passed the same "
+             "blind check before it shipped (the brief's own questions ship even when they fail it, with the finding in "
+             "`notes`), so its agreement is high by construction; the rubric score is the independent number.\n")
 
     # ---------------- 4. lowest-scoring examples
     def badness(e):

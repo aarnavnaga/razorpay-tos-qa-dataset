@@ -55,7 +55,7 @@ The judge (claude-sonnet-5-5) gets the example, its label and the full text of t
 - **It catches planted defects.** The judge also scores 50 deliberately broken copies of examples, 10 kinds of defect (a wrong citation, an invented number, a "may" turned into "will", a vague clarifying question and so on). It caught 50; counting only copies whose clean original passed the same check, 48.
 - **It is noisy near the pass line.** Judging 21 examples a second time gave the same pass/fail 17 times out of 21 (Cohen's kappa 0.24). The blind call repeated 19/21 times.
 - **It checks what an answer says, not what it leaves out.** An answer that skips a clause the facts trigger, such as a deadline, can still pass. Finding those takes a read against the clause text.
-- **The blind call is partly selection.** In a dataset from this pipeline, every example already passed the same blind check before it shipped, so its agreement is high by construction; the rubric score is the independent number.
+- **The blind call is partly selection.** In a dataset from this pipeline, every example passed the same blind check before it shipped (the brief's own questions ship even when they fail it, with the finding in `notes`), so its agreement is high by construction; the rubric score is the independent number.
 
 ## 4. The three examples the judge scored lowest
 
@@ -65,35 +65,38 @@ The judge (claude-sonnet-5-5) gets the example, its label and the full text of t
 
 ## 5. Hand review and the three worst examples
 
-Sections 1 to 4 are the grader's output (`./evaluate_dataset.sh ../dataset.jsonl`). This section is mine: the judge's
-lowest scores aren't the worst examples, because the judge checks what an answer says, not what it leaves out.
+Sections 1 to 4 are the evaluation script's output (`./evaluate_dataset.sh ../dataset.jsonl`). This section is mine:
+the judge's lowest scores aren't the worst examples, because the judge checks what an answer says, not what it leaves
+out.
 
 I read every answer against the clause text and confirmed 10 defects: `rtq-A-016`, `rtq-A-018`, `rtq-A-021`,
 `rtq-B-001`, `rtq-B-002`, `rtq-B-009`, `rtq-B-015`, `rtq-B-018`, `rtq-C-008` and `rtq-C-015`. The judge passed 5 of them
-(`rtq-A-016`, `rtq-B-009`, `rtq-B-015`, `rtq-C-008`, `rtq-C-015`), and the grader counts all 5 as clean, so **39 of the 54
-examples are clean after review: A 16/20, B 8/17, C 15/17.** The three worst, ranked by how much damage following the
-answer would do:
+(`rtq-A-016`, `rtq-B-009`, `rtq-B-015`, `rtq-C-008`, `rtq-C-015`), and the evaluation script counts all 5 as clean, so
+**39 of the 54 examples are clean after review: A 16/20, B 8/17, C 15/17.** One caution: the 26 examples kept from the
+first round were kept because this judge passed them, so the pass rate is partly selection.
+
+The three worst, ranked by how much damage following the answer would do:
 
 ### 1. `rtq-A-016`: misses a 24-hour breach deadline (the judge passed it)
 
-- **What's wrong:** A customer's account was hacked. The answer is right that the refund is the merchant's problem. It never says the merchant had 24 hours to report the breach to Razorpay (Part A, 12.3), and that deadline has probably passed.
-- **Where:** context step (`pipeline/src/rtq/context.py`).
-- **Why:** The writer only sees clauses that match the question's words, and the question asked about refunds.
-- **What catches it:** a judge check: "Does the answer flag every deadline the facts trigger?"
+- **What's wrong:** a hacked account. The refund answer is right, but it never says the merchant had 24 hours to report the breach (Part A, 12.3).
+- **Where:** step 3, Plan (`context.py` picks the clauses the writer sees).
+- **Cause:** clauses are matched to the question's words, and it asked about refunds.
+- **What catches it:** a judge checklist item: "flags every deadline the facts trigger."
 
-### 2. `rtq-A-018`: misses a 3-day claim deadline (the judge failed it, but for a smaller issue)
+### 2. `rtq-A-018`: misses a 3-day claim deadline (the judge failed it, for a smaller issue)
 
-- **What's wrong:** A settlement error was caught late. The answer explains how to size the claim. It misses that Razorpay isn't liable for discrepancies reported more than three days after settlement (Part A, 3.4), so the claim could be barred outright.
-- **Where:** context step.
-- **Why:** Same as #1. The question asked who was at fault, so the time-limit clause never came up.
-- **What catches it:** always give the writer the deadline clauses that best match the question (step 1 below).
+- **What's wrong:** a settlement error caught late. It sizes the claim but misses that Razorpay isn't liable for discrepancies reported after three days (Part A, 3.4).
+- **Where:** step 3, Plan (`context.py`).
+- **Cause:** same as #1: the question asked who was at fault.
+- **What catches it:** a code check: a question that mentions a delay must cite a time-limit clause.
 
 ### 3. `rtq-C-008`: gets the tax law wrong (the judge passed it)
 
-- **What's wrong:** A marketplace asks which TDS section to build its payout engine on. The answer says Section 393 of the Income Tax Act, 2025 covers only Razorpay's fees. In fact, 393(1) replaced 194O as the e-commerce TDS rule in April 2026, so it's exactly the section they need.
-- **Where:** generate step (`pipeline/src/rtq/generate.py`).
-- **Why:** The Terms cite Section 393 only in the clause on fees (Part A, 3.5). The writer turned "the Terms use it for fees" into "the law only covers fees," and nothing checks claims about outside law.
-- **What catches it:** a judge flag for any claim about what a law outside the Terms says.
+- **What's wrong:** it says Section 393 of the Income Tax Act, 2025 covers only Razorpay's fees. 393(1) is the e-commerce TDS rule that replaced 194O: the section the team needs.
+- **Where:** step 4, Write (`generate.py`).
+- **Cause:** the Terms cite 393 only for fees (Part A, 3.5); the writer stretched that into a claim about the law.
+- **What catches it:** an `external_law_claim` judge flag.
 
 ### Root causes and next steps
 
