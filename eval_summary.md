@@ -77,7 +77,7 @@ These three come from the 10 defects I found by checking answers against the cla
 - **What's wrong:** A settlement error was caught late. The answer explains how to size the claim. It misses that Razorpay isn't liable for discrepancies reported more than three days after settlement (Part A, 3.4), so the claim could be barred outright.
 - **Where:** context step.
 - **Why:** Same as #1. The question asked who was at fault, so the time-limit clause never came up.
-- **What catches it:** when a question mentions a delay, also pull in the clauses that set time limits. `pipeline/src/rtq/signals.py` already detects durations in clause text.
+- **What catches it:** always give the writer the deadline clauses that best match the question (step 1 below).
 
 ### 3. `rtq-C-008`: gets the tax law wrong (the judge passed it)
 
@@ -86,13 +86,25 @@ These three come from the 10 defects I found by checking answers against the cla
 - **Why:** The Terms cite Section 393 only in the clause on fees (Part A, 3.5). The writer turned "the Terms use it for fees" into "the law only covers fees," and nothing checks claims about outside law.
 - **What catches it:** a judge flag for any claim about what a law outside the Terms says.
 
-### Root causes and fixes
+### Root causes and next steps
 
-**1. Clauses are found by matching words, not by what the situation triggers (#1, #2).** A hack triggers a breach deadline, and a late catch triggers a claim deadline. Neither question used those words, so neither the writer nor the judge pulled the clause.
-**Fix:** tag every clause that sets a deadline or a precondition. Add those clauses whenever the question's facts match, such as a breach, a delay or a dispute. This is the highest-yield change: it fixes two of the three, for both the writer and the judge.
+Fix the judge first (steps 2 and 3), so it can measure whether the generation fix (step 1) worked.
 
-**2. The judge has the writer's blind spots.** It reads the writer's clauses plus a similar word search, so it checks what an answer says, not what it leaves out. That's how it passed 5 of the 10 confirmed defects.
-**Fix:** give the judge its own search over the full Terms. Then test it with a new corruption that deletes the deciding clause from a correct answer. All ten current corruption types change what an answer says. None tests an answer that simply leaves out the deciding clause.
+**1. Clauses are found by matching the question's words, not by what the situation triggers (#1, #2).** A hack triggers a breach deadline, and a late catch triggers a claim deadline. Neither question used those words, so the clause never reached the writer.
+
+- In `signals.py`, tag clauses that set a reporting deadline: a duration plus a verb like "notify", "report" or "within". A rough version of this finds 12 clauses in the Terms.
+- In `context.py`, always add the 5 deadline clauses that best match the question. I tested this on the two misses: it ranks A.12.3 third and A.3.4 fifth.
+
+**2. The judge has the writer's blind spots.** It reads the writer's clauses plus a 4-result search over the whole Terms. That search ranks A.12.3 and A.3.4 below 40th, so the judge checks what an answer says, not what it leaves out. It passed 5 of the 10 confirmed defects.
+
+- In `judge.py` (`_ctx_ids`), give the judge the same 5 deadline clauses. Add a `names_triggered_deadlines` item to the rubric checklist.
+- Add an `omitted_deadline` corruption: delete the deadline sentence and its citation from a clean answer. The existing pairing check scores it, and no current corruption tests a missing clause.
+- Treat the 10 confirmed defects as a regression set, and report how many the judge fails (today, 5).
 
 **3. Nothing checks claims about law outside the Terms (#3).** The judge treats the Terms as the whole truth, so it can't see a wrong statement about the Income Tax Act.
-**Fix:** have the writer phrase these as "the Terms cite X for Y," never "X only covers Y." Add a judge flag for any claim about outside law.
+
+- In `validate.py`, next to `numbers_grounded`, add a code check that flags any sentence naming a statute and saying what it covers ("only", "covers", "not"). It flags 2 of the 54 answers, and C-008 is one of them.
+- In `prompts/generate_system.md`, add one rule: describe a law only the way the Terms use it.
+- In `prompts/judge_rubric_system.md`, add an `external_law_claim` flag.
+
+**How to know it worked:** the judge fails all three examples above, catches more than 5 of the 10 known defects, and still passes the 39 examples that are clean today.
