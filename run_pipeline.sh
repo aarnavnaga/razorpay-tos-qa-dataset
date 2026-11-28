@@ -19,6 +19,6 @@ python -m rtq ingest                                                 # 560 claus
 python -m rtq plan                                                   # slots: category, anchor, clause window
 python -m rtq generate --backend "$BACKEND"                          # generate, validate, repair, gate -> out/dataset.jsonl
 python -m rtq judge --backend "$BACKEND"                             # LLM-as-judge passes -> out/judgments.jsonl
-python -m rtq report                                                 # -> out/eval_summary.md, out/eval_metrics.json
+python -m rtq report                                                 # -> out/eval_summary.md, out/eval_details.md, out/eval_metrics.json
 python -m pytest -q
 echo "done: out/dataset.jsonl, out/eval_summary.md"

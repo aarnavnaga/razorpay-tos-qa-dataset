@@ -84,7 +84,11 @@ def cmd_judge(cfg: Config, args):
 def cmd_report(cfg: Config, args):
     from . import report
 
+    from . import summary
+
     path = report.build(cfg, _index(cfg))
+    print(f"[report] wrote {path.relative_to(cfg.root)}")
+    path = summary.build(cfg)
     print(f"[report] wrote {path.relative_to(cfg.root)}")
 
 
@@ -186,7 +190,7 @@ def build_parser() -> argparse.ArgumentParser:
         s = sub.add_parser(name, help=help_)
         s.add_argument("--backend", default=None, choices=["anthropic", "openai", "batch", "replay"])
         s.set_defaults(fn=fn)
-    sub.add_parser("report", help="write out/eval_summary.md from dataset + judgments").set_defaults(fn=cmd_report)
+    sub.add_parser("report", help="write out/eval_summary.md and out/eval_details.md from dataset + judgments").set_defaults(fn=cmd_report)
     s = sub.add_parser("export", help="training exports: sft (messages as shipped) or rag (clause window in the system turn)")
     s.add_argument("--format", choices=["sft", "rag"], default="rag")
     s.add_argument("--split", choices=["all", "clean"], default="all", help="clean: only examples out/quality.jsonl marks clean")

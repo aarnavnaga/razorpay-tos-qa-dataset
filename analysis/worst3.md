@@ -34,7 +34,7 @@ cheapest fixes are a retrieval pass for duties with deadlines, and a judge flag 
 - `rtq-B-018`: a fiat remittance corridor is "just a support ticket", missing Part A 17(xlv).
 - `rtq-B-009`: chargebacks come off settlements only "if the Facility Providers charge" Razorpay; Part B, Part I 2.1 deducts on receipt.
 
-`rtq-B-002` ships as B over the gate's objection that it is C.
+`rtq-B-002` ships as B even though the pre-ship check read it as C.
 
 **How they were picked.** Ten defects are confirmed against the clause text (analysis/confirmed_defects.json),
 from two passes:
@@ -42,5 +42,5 @@ from two passes:
 - I read every flagged example: 12, made up of judge failures, blind disagreements and addressed gap claims.
 - An adversarial reviewer read 47 of 54 in full, and I checked each of its findings against the text.
 
-The ten were ranked by the cost of acting on the answer as written. The judge passed 5 of the 10. The v1 worst
-three are in out/v1/worst3.md; all three slots were regenerated, and none of those defects survives.
+The ten were ranked by the cost of acting on the answer as written. The judge passed 5 of the 10. The first run's worst
+three are in out/v1/worst3.md; all three were regenerated, and none of those defects survives.

@@ -16,7 +16,7 @@ razorpay.com/terms ──snapshot──> annotated HTML (CSS-rendered clause mar
                  │      fail again ──> rejected; planned slot re-anchors; reserves fill gaps
                  └─> out/dataset.jsonl
                     └─judge──> blind A/B/C, rubric + checklist, silence audit, corruptions, stability  [LLM, 204 calls]
-                       └─report──> out/eval_summary.md                                      [deterministic]
+                       └─report──> out/eval_summary.md, out/eval_details.md                 [deterministic]
 ```
 
 Here is what the terms in the diagram mean:
@@ -31,7 +31,7 @@ Here is what the terms in the diagram mean:
 
 This is v1.1. The first version (commit `af05928`, frozen in `out/v1/`) was generated, judged and picked apart.
 v1.1 keeps its 26 clean A and C examples byte for byte and regenerates everything else with the fixes below. The
-evaluation summary compares the two slot by slot.
+full diagnostics (`out/eval_details.md`) compare the two slot by slot.
 
 ## 1. Snapshot and ingest
 
@@ -124,7 +124,7 @@ When an example fails:
   below 15.
 
 The brief's own seed questions always ship, with the gate's finding recorded in `notes`. The results are in
-`out/gate.jsonl`, and section 2 of the evaluation summary has the rounds.
+`out/gate.jsonl`, and section 2 of `out/eval_details.md` has the rounds.
 
 The evaluation found that the feedback turn is the weak point: examples that needed it are clean 3 times out of 8,
 against 11 out of 14 for examples that passed first time. v2 rejects on the first failure instead.
@@ -198,7 +198,7 @@ validator false positives, a judge context that leaked labels) are fixed and pin
 
 After v1 was judged, and again on v1.1, three adversarial and three advisory review agents checked the result
 against the brief and the clause text. I decided which findings to act on (`analysis/v11_redo.json` lists every
-regenerated slot and why), and the final review's findings are in the evaluation summary and
+regenerated slot and why), and the final review's findings are in `out/eval_summary.md` and
 [`analysis/limitations.md`](../analysis/limitations.md).
 
 The code, prompts and analysis were written with Claude (Opus 5.5) as a coding agent; AI tools were permitted for

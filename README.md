@@ -11,7 +11,7 @@ This repo builds a training dataset for an AI assistant that answers an engineer
 |---|---|
 | the dataset: 54 examples (20 A, 17 B, 17 C) | [`out/dataset.jsonl`](out/dataset.jsonl) |
 | the script | [`run_pipeline.sh`](run_pipeline.sh), which runs the code in [`src/rtq/`](src/rtq/) |
-| the evaluation: how good the dataset is | [`out/eval_summary.md`](out/eval_summary.md) |
+| the evaluation: what each model does, how the judge scores, how good the dataset is | [`out/eval_summary.md`](out/eval_summary.md) |
 | the three worst examples | [`analysis/worst3.md`](analysis/worst3.md) |
 | every field explained, and the pipeline in depth | [`docs/schema.md`](docs/schema.md), [`docs/pipeline.md`](docs/pipeline.md) |
 
@@ -48,7 +48,7 @@ To run one step at a time:
 | `python -m rtq plan` | decides, for each example, its category, the clause it's about, and which clauses the model gets to see | `out/plan.jsonl` |
 | `python -m rtq generate` | writes each example with Claude Opus 5.5 and checks it in code. Before an example ships, separate Opus calls re-check its category and any "the Terms don't say" claims | `out/dataset.jsonl` |
 | `python -m rtq judge` | scores every example with Claude Sonnet 5.5 | `out/judgments.jsonl` |
-| `python -m rtq report` | turns the scores into the evaluation summary | `out/eval_summary.md` |
+| `python -m rtq report` | turns the scores into the evaluation summary, plus a longer diagnostic report | `out/eval_summary.md`, `out/eval_details.md` |
 | `python -m pytest` | runs the 35 tests | |
 
 To generate new examples instead of replaying, set `ANTHROPIC_API_KEY` and run `./run_pipeline.sh anthropic`.
@@ -140,7 +140,7 @@ Six stages, each a command that writes files the next one reads:
    and `B.I.3.4` (fees after a refund) are different clauses. The result is pinned by hash.
 3. **Plan.** Each example gets a category, the clause it's about, and the clauses the model may see. The brief's
    seed questions are included, re-checked against today's Terms. Two changed category: uncaptured UPI is now C
-   and real-money gaming is now A (section 0 of the evaluation summary).
+   and real-money gaming is now A (section 5 of the evaluation summary).
 4. **Generate.** Claude Opus 5.5 writes each example, and may refuse a category the clause can't support. Code,
    not a model, then checks that every quote is verbatim, every clause exists and every number appears in the
    cited text or the question; a failure gets one repair try. Before an example ships, separate Opus calls re-classify it blind
@@ -150,7 +150,7 @@ Six stages, each a command that writes files the next one reads:
    - re-classifies it blind;
    - checks its gap claims against the whole document;
    - is tested on 50 deliberately broken copies, and judges 21 examples a second time to check it is consistent.
-6. **Report.** Writes the evaluation summary.
+6. **Report.** Writes the evaluation summary and the full diagnostics.
 
 The design choices that matter most:
 
@@ -158,7 +158,9 @@ The design choices that matter most:
 - **A different model judges** from the one that writes.
 - **Every model response is cached,** so the whole run reproduces.
 
-[`docs/pipeline.md`](docs/pipeline.md) covers each stage in depth, plus how the committed run was executed.
+Section 1 of [`out/eval_summary.md`](out/eval_summary.md) lists every model call: what it sees, what it returns,
+how many calls it made and what it measured in this run. [`docs/pipeline.md`](docs/pipeline.md) covers each stage in
+depth, plus how the committed run was executed.
 
 ## What's deterministic, and what isn't
 
