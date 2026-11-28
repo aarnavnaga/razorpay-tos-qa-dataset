@@ -259,3 +259,23 @@ def test_fresh_seed_plans_every_slot_with_new_requests():
     fresh = build_plan_fresh(cfg, idx)
     assert cfg.fresh and {s["v11"] for s in fresh} == {"redo", "reserve"}
     assert hits(cfg, fresh) == 0
+
+
+def test_hand_review_applies_only_to_the_reviewed_file(tmp_path):
+    """The grader grades any JSONL. My hand review (analysis/) is used only for the exact file it was done on, and
+    generation's records only for the file generate just wrote."""
+    from pathlib import Path as P
+
+    import pytest
+    from rtq.config import Config
+
+    ds = P(__file__).resolve().parents[2] / "dataset.jsonl"
+    if not ds.exists():
+        pytest.skip("needs the submitted dataset.jsonl")
+    cfg = Config.load()
+    cfg.raw["eval_dataset"] = str(ds)
+    assert cfg.reviewed
+    edited = tmp_path / "dataset_edited.jsonl"
+    edited.write_bytes(ds.read_bytes().replace(b"?", b"??", 1))
+    cfg.raw["eval_dataset"] = str(edited)
+    assert not cfg.reviewed and not cfg.with_generation_records

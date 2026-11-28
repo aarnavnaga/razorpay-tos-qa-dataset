@@ -15,7 +15,7 @@ A training dataset for an AI assistant that answers an engineering team's questi
 | the evaluation: scoring dimensions, results (39 of 54 pass every check), the three worst examples and how to fix them | [`eval_summary.md`](eval_summary.md) |
 | the script that generates the dataset | [`pipeline/generate_dataset.sh`](pipeline/generate_dataset.sh) |
 | the script that evaluates it | [`pipeline/evaluate_dataset.sh`](pipeline/evaluate_dataset.sh) |
-| the code behind both | `pipeline/src/rtq/`, with prompts in `pipeline/prompts/`, settings in `pipeline/config/` and 35 tests in `pipeline/tests/` |
+| the code behind both | `pipeline/src/rtq/`, with prompts in `pipeline/prompts/`, settings in `pipeline/config/` and 36 tests in `pipeline/tests/` |
 | inputs the code reads | `pipeline/data/` (hashes pinning my copy of the Terms, and the first pass's kept examples), `pipeline/analysis/` (my hand review of the examples and the worst three) and `pipeline/.cache/llm/` (the saved model responses, which make both scripts replay exactly) |
 
 ## Setup
@@ -39,14 +39,18 @@ There are two ways to run it.
 
 ```bash
 cd pipeline
-./generate_dataset.sh anthropic 42    # writes ../dataset_seed42.jsonl
-./evaluate_dataset.sh anthropic       # writes ../eval_summary_seed42.md
+./generate_dataset.sh anthropic 42                            # writes ../dataset_seed42.jsonl
+./evaluate_dataset.sh anthropic ../dataset_seed42.jsonl       # writes ../eval_summary_seed42.md
 ```
 
 Every new seed is a new run: a new plan, new personas and writing styles, and new model calls, so you get new
 questions and answers. The clauses they cover change less, because the planner picks the clauses that fit each
-category best and the 22 fixed scenarios (including the brief's own questions) always run. A fresh run has no hand
-review yet, so its summary lists the judge's three lowest-scoring examples where the hand-written worst three would be.
+category best and the 22 fixed scenarios (including the brief's own questions) always run.
+
+The grader needs only a JSONL file and the Terms, so it can grade any dataset, not just one this pipeline made. My
+hand review (the confirmed defects and the worst three in `pipeline/analysis/`) is used only when the file is the one I
+reviewed, checked by its sha256. For any other file, the summary lists the judge's three lowest-scoring examples where
+the hand-written worst three would be.
 
 **Rebuild the dataset I submitted.** No arguments, no API key:
 
@@ -54,16 +58,17 @@ review yet, so its summary lists the judge's three lowest-scoring examples where
 cd pipeline
 ./generate_dataset.sh     # rebuilds ../dataset.jsonl
 ./evaluate_dataset.sh     # rebuilds ../eval_summary.md
-python -m pytest -q       # the 35 tests
+python -m pytest -q       # the 36 tests
 ```
 
-This makes no model calls. Every model response from my run is saved in `.cache/llm/`, under a hash of the exact
-request that produced it, and the scripts read them back. The output matches the submitted files byte for byte, which
-is how you can check that this code produced this dataset without paying for a single call. Each script takes under
-a minute.
+This makes no model calls. The 364 model responses from my run (one per call) are saved in `.cache/llm/`, under a
+hash of the exact request that produced each one, and the scripts read them back. The output matches the submitted
+files byte for byte, which is how you can check that this code produced this dataset without paying for a single
+call. Each script takes under a minute. If you run only `./evaluate_dataset.sh`, the summary leaves out one paragraph,
+what the pre-ship retry did, because that needs generation's record of which round each example passed.
 
-The cache works the same way on a fresh run: every response is saved under its request. So running the same seed
-again replays that run, and only a new seed makes new calls.
+A fresh run saves its responses the same way, so running the same seed again replays it, and only a new seed makes
+new calls.
 
 ## How the dataset is generated: `generate_dataset.sh`
 
@@ -87,6 +92,9 @@ other 28. The committed run made 69 writing calls and 91 re-check calls.
 |---|---|---|---|
 | 7. Judge | `python -m rtq judge` | Claude Sonnet 5.5, a different model from the writer, judges every example: five scores from 1 to 5 plus a checklist and flags, a blind A/B/C label from the question and clauses alone, and a check of every "the Terms don't say" claim against the whole document. To test the judge itself, it also scores 50 deliberately broken copies and judges 21 examples twice. | `out/judgments.jsonl` |
 | 8. Report | `python -m rtq report` | Turns the judgments into the evaluation summary, and marks each example clean or flagged. | `out/eval_summary.md`, copied to `../eval_summary.md`; `out/quality.jsonl` |
+
+The input is one JSONL file (`../dataset.jsonl` unless you pass another) plus the Terms, which the judge treats as
+ground truth.
 
 The committed run made 204 judge calls. The scoring dimensions, the pass rule and the results are in
 [`eval_summary.md`](eval_summary.md).

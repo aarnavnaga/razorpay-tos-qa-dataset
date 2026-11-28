@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
 from .config import Config
 
@@ -51,8 +52,6 @@ def cmd_plan(cfg: Config, args):
     else:
         slots = build_plan_v11(cfg, _index(cfg)) if cfg.get("v11") else build_plan(cfg, _index(cfg))
     write_plan(slots, cfg.path("out_dir") / "plan.jsonl")
-    # the judge and the report read this, so they use the same seed as the run they evaluate
-    (cfg.path("out_dir") / "run.json").write_text(json.dumps({"seed": cfg.seed, "fresh": cfg.fresh}) + "\n")
     print(f"[plan] {len(slots)} slots -> out/plan.jsonl" + (f" (fresh run, seed {cfg.seed})" if cfg.fresh else ""))
     return slots
 
@@ -74,10 +73,18 @@ def cmd_generate(cfg: Config, args):
 def cmd_judge(cfg: Config, args):
     from . import judge
 
-    ds = cfg.path("out_dir") / "dataset.jsonl"
-    examples = [json.loads(line) for line in ds.read_text().splitlines()]
+    from .llm import CacheMiss
+
+    ds = cfg.eval_dataset
+    if not ds.exists():
+        raise SystemExit(f"no dataset at {ds}: run ./generate_dataset.sh first, or pass --dataset")
+    examples = [json.loads(line) for line in ds.read_text().splitlines() if line.strip()]
     llm = _llm(cfg, args.backend)
-    summary = judge.run(cfg, llm, examples, _index(cfg))
+    try:
+        summary = judge.run(cfg, llm, examples, _index(cfg))
+    except CacheMiss:
+        raise SystemExit("no saved judge responses for this dataset (only the submitted one has them): "
+                         "grade it with a live model, e.g. ./evaluate_dataset.sh anthropic <file.jsonl>")
     _write_pending(cfg, llm)
     print(f"[judge] {json.dumps(summary)}")
     if summary["status"] == "pending":
@@ -113,19 +120,22 @@ def build_parser() -> argparse.ArgumentParser:
                             ("judge", cmd_judge, "LLM-as-judge evaluation + judge calibration")]:
         s = sub.add_parser(name, help=help_)
         s.add_argument("--backend", default=None, choices=["anthropic", "openai", "batch", "replay"])
+        if name == "judge":
+            s.add_argument("--dataset", default=None, help="the JSONL to grade (default: the one generate last wrote)")
         s.set_defaults(fn=fn)
-    sub.add_parser("report", help="write out/eval_summary.md and out/eval_details.md from dataset + judgments").set_defaults(fn=cmd_report)
+    s = sub.add_parser("report", help="write out/eval_summary.md and out/eval_details.md from the dataset and its judgments")
+    s.add_argument("--dataset", default=None, help="the JSONL that was graded (default: the one generate last wrote)")
+    s.set_defaults(fn=cmd_report)
     return p
 
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     cfg = Config.load(args.config)
-    run = cfg.path("out_dir") / "run.json"
     if args.seed is not None:
         cfg.use_seed(args.seed)
-    elif args.cmd in ("judge", "report") and run.exists() and json.loads(run.read_text()).get("fresh"):
-        cfg.use_seed(json.loads(run.read_text())["seed"])  # evaluate the run that generate last wrote
+    if getattr(args, "dataset", None):
+        cfg.raw["eval_dataset"] = str(Path(args.dataset).resolve())
     if getattr(args, "backend", "unset") is None:
         from .llm import default_backend_name
 

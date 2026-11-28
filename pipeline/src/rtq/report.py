@@ -125,10 +125,11 @@ def _cat_stats(ds: list[dict], rubric: dict, blind: dict, confirmed: set, addres
 
 def build(cfg: Config, index: dict):
     out = cfg.path("out_dir")
-    ds = _load_jsonl(out / "dataset.jsonl")
-    plan = _load_jsonl(out / "plan.jsonl")
-    trail = json.loads((out / "generation_trail.json").read_text()) if (out / "generation_trail.json").exists() else {}
-    rejected = _load_jsonl(out / "rejected.jsonl")
+    ds = _load_jsonl(cfg.eval_dataset)
+    gen = cfg.with_generation_records  # else: grade the JSONL alone
+    plan = _load_jsonl(out / "plan.jsonl") if gen else []
+    trail = json.loads((out / "generation_trail.json").read_text()) if gen and (out / "generation_trail.json").exists() else {}
+    rejected = _load_jsonl(out / "rejected.jsonl") if gen else []
     js = _load_jsonl(out / "judgments.jsonl")
     lock = json.loads(cfg.path("snapshot_lock").read_text())
     by = defaultdict(dict)
@@ -231,7 +232,7 @@ def build(cfg: Config, index: dict):
     L.append(f"\nLLM generation calls: {attempts}. Check failures across all attempts (an attempt can fail several): "
              + ", ".join(f"`{k}` {v}" for k, v in fail_checks.most_common()) + ".")
     metrics["validator_fail_counts"] = dict(fail_checks)
-    gate = _load_jsonl(out / "gate.jsonl") if (out / "gate.jsonl").exists() else []
+    gate = _load_jsonl(out / "gate.jsonl") if gen else []
     gate_tail_at = None
     if gate:
         L.append("\n**The v1.1 gate.** Before an example may ship it must pass two checks on Opus 5.5 (not the Sonnet judge "
@@ -445,7 +446,7 @@ def build(cfg: Config, index: dict):
                  f"least one gap the auditor found addressed elsewhere in the document"
                  + (f" (auditor cited {len(bad_ids)} non-existent clause IDs, ignored)" if bad_ids else "") + ".\n")
         rp = cfg.root / "analysis" / "silence_review.json"
-        review = {k: v for k, v in json.loads(rp.read_text()).items() if not k.startswith("_")} if rp.exists() and not cfg.fresh else {}
+        review = {k: v for k, v in json.loads(rp.read_text()).items() if not k.startswith("_")} if rp.exists() and cfg.reviewed else {}
         rows = []
         for eid, lst in sorted(per_ex.items()):
             for cid, v in lst:
@@ -473,7 +474,7 @@ def build(cfg: Config, index: dict):
                      + "so its 'addressed' verdict is a lead for review, not a label.\n")
 
     cd_p = cfg.root / "analysis" / "confirmed_defects.json"
-    confirmed = {k: v for k, v in json.loads(cd_p.read_text()).items() if not k.startswith("_")} if cd_p.exists() and not cfg.fresh else {}
+    confirmed = {k: v for k, v in json.loads(cd_p.read_text()).items() if not k.startswith("_")} if cd_p.exists() and cfg.reviewed else {}
     metrics["confirmed_defects"] = sorted(confirmed)
     if confirmed:
         missed_by_judge = [i for i in confirmed if passes(rubric.get(i))]
@@ -524,7 +525,7 @@ def build(cfg: Config, index: dict):
         L.append(_table(["group", "n", "judge pass", "mean overall"], rows))
 
     # ---------------- independence check across worker shards
-    fulfil = {r["request_sha256"]: r for r in _load_jsonl(out / "llm_manifest_generate.jsonl")}  # committed, unlike runs/
+    fulfil = {r["request_sha256"]: r for r in (_load_jsonl(out / "llm_manifest_generate.jsonl") if gen else [])}
     by_shard = defaultdict(list)
     for e in ds:
         f = fulfil.get(e["provenance"]["generator"]["request_key"])
@@ -595,7 +596,7 @@ def build(cfg: Config, index: dict):
     L.append(_table(["v1.1 check", "fires on", "judge failed", "confirmed defect"], rows))
 
     wp = cfg.root / "analysis" / "worst3.md"
-    if wp.exists() and not cfg.fresh:
+    if wp.exists() and cfg.reviewed:
         L.append("\n" + wp.read_text().strip())
     lp = cfg.root / "analysis" / "limitations.md"
     if lp.exists():

@@ -56,6 +56,24 @@ class Config:
         self.raw["seed"] = int(seed)
         self.raw["fresh"] = True
 
+    @property
+    def eval_dataset(self) -> Path:
+        """The JSONL the judge and the report grade: --dataset, else the file generate last wrote."""
+        return Path(self.raw.get("eval_dataset") or self.path("out_dir") / "dataset.jsonl")
+
+    @property
+    def reviewed(self) -> bool:
+        """True only when the graded JSONL is the file my hand review in analysis/ was done on (same sha256)."""
+        p, ds = self.root / "analysis" / "reviewed_dataset.sha256", self.eval_dataset
+        return p.exists() and ds.exists() and hashlib.sha256(ds.read_bytes()).hexdigest() == p.read_text().split()[0]
+
+    @property
+    def with_generation_records(self) -> bool:
+        """Generation's own records in out/ (plan, attempts, re-check rounds) describe the graded JSONL only when it
+        is the file generate just wrote. Grading any other JSONL leaves them out."""
+        gen, ds = self.path("out_dir") / "dataset.jsonl", self.eval_dataset
+        return gen.exists() and ds.exists() and gen.read_bytes() == ds.read_bytes()
+
 
 def derived_seed(global_seed: int, *parts: str) -> int:
     """Stable per-item seed: sha256(global_seed:part1:part2...) mod 2**31."""
