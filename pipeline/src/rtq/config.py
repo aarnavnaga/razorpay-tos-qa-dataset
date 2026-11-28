@@ -46,6 +46,16 @@ class Config:
     def seed(self) -> int:
         return int(self.raw["seed"])
 
+    @property
+    def fresh(self) -> bool:
+        """A fresh run: a new seed, one pass over a new plan, and no hand review (that was done on the committed
+        dataset only)."""
+        return bool(self.raw.get("fresh"))
+
+    def use_seed(self, seed: int) -> None:
+        self.raw["seed"] = int(seed)
+        self.raw["fresh"] = True
+
 
 def derived_seed(global_seed: int, *parts: str) -> int:
     """Stable per-item seed: sha256(global_seed:part1:part2...) mod 2**31."""

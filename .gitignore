@@ -13,3 +13,6 @@ __pycache__/
 .venv/
 .DS_Store
 dist/
+# Fresh runs (./generate_dataset.sh anthropic <seed>) write next to the submitted files.
+/dataset_seed*.jsonl
+/eval_summary_seed*.md

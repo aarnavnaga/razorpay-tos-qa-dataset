@@ -269,17 +269,31 @@ def build_plan_v11(cfg: Config, index: dict[str, dict]) -> list[dict]:
     v = cfg["v11"]
     base = [json.loads(l) for l in (cfg.root / v["base_plan"]).read_text().splitlines() if l.strip()]
     redo = json.loads((cfg.root / v["redo"]).read_text())["slots"]
+    return _current_rules(cfg, index, base, redo)
+
+
+def build_plan_fresh(cfg: Config, index: dict[str, dict]) -> list[dict]:
+    """A fresh run (``--seed``): plan every slot from the run's seed, and give every slot the current rules."""
+    return _current_rules(cfg, index, build_plan(cfg, index), None)
+
+
+def _current_rules(cfg: Config, index: dict[str, dict], base: list[dict], redo) -> list[dict]:
+    """Keep the slots not in ``redo``; give the rest the current clause window and length target. ``redo=None``
+    means every slot (a fresh run)."""
     seeds = {s["slot_id"]: s for s in ASSIGNMENT_SEEDS}
     usage = Counter()
     cap = cfg["generation"].get("related_clause_cap", 5)
     out = []
     for s in base:
         s = dict(s)
-        if s["slot_id"] not in redo and not s.get("reserve"):
+        if redo is None:
+            s["v11"] = "reserve" if s.get("reserve") else "redo"
+        elif s["slot_id"] not in redo and not s.get("reserve"):
             s["v11"] = "keep"
             out.append(s)
             continue
-        s["v11"] = "redo" if s["slot_id"] in redo else "reserve"
+        else:
+            s["v11"] = "redo" if s["slot_id"] in redo else "reserve"
         if s["slot_id"] in seeds:  # the corrected seed definition (category, hint, note)
             for k in ("category", "hint", "note", "extra_context_ids", "fixed_question"):
                 s[k] = seeds[s["slot_id"]].get(k, s.get(k))

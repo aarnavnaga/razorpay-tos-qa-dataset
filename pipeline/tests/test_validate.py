@@ -226,3 +226,36 @@ def test_v11_window_pins_other_parts_scope():
     old, new = assemble(["B.I.4.4"], "A", idx, 14000), assemble(["B.I.4.4"], "A", idx, 14000, part_scope=True)
     assert "B.VIII.5.1" in old and "B.VIII.1.1" not in old  # rtq-A-009: liability clause without the coverage
     assert {"B.VIII.intro.1", "B.VIII.1.1", "B.VIII.3.1"} <= set(new)
+
+
+def test_fresh_seed_plans_every_slot_with_new_requests():
+    """A new seed is a new run: every slot is planned and written fresh (nothing is kept from the first pass), and
+    no writing request it sends can be answered from the committed cache. The committed seed's requests can."""
+    import json
+    from pathlib import Path as P
+
+    import pytest
+    from rtq.config import Config
+    from rtq.generate import build_request
+    from rtq.llm import Cache
+    from rtq.plan import build_plan_fresh, build_plan_v11
+
+    root = P(__file__).resolve().parents[1]
+    p = root / "data" / "derived" / "clauses.jsonl"
+    if not p.exists():
+        pytest.skip("needs the snapshot (python -m rtq snapshot && python -m rtq ingest)")
+    idx = {json.loads(l)["id"]: json.loads(l) for l in p.read_text().splitlines() if l.strip()}
+    cache = Cache(root / ".cache" / "llm")
+
+    def hits(cfg, slots):
+        return sum(cache.get(build_request(cfg, s, s["anchor_clause_ids"], idx, 0)[0].key()) is not None for s in slots)
+
+    base = Config.load()
+    redo = [s for s in build_plan_v11(base, idx) if s["v11"] == "redo"]
+    assert hits(base, redo) > 0  # the committed run replays
+
+    cfg = Config.load()
+    cfg.use_seed(42)
+    fresh = build_plan_fresh(cfg, idx)
+    assert cfg.fresh and {s["v11"] for s in fresh} == {"redo", "reserve"}
+    assert hits(cfg, fresh) == 0

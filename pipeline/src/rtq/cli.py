@@ -44,11 +44,16 @@ def _write_pending(cfg: Config, llm):
 
 
 def cmd_plan(cfg: Config, args):
-    from .plan import build_plan, build_plan_v11, write_plan
+    from .plan import build_plan, build_plan_fresh, build_plan_v11, write_plan
 
-    slots = build_plan_v11(cfg, _index(cfg)) if cfg.get("v11") else build_plan(cfg, _index(cfg))
+    if cfg.fresh:
+        slots = build_plan_fresh(cfg, _index(cfg))
+    else:
+        slots = build_plan_v11(cfg, _index(cfg)) if cfg.get("v11") else build_plan(cfg, _index(cfg))
     write_plan(slots, cfg.path("out_dir") / "plan.jsonl")
-    print(f"[plan] {len(slots)} slots -> out/plan.jsonl")
+    # the judge and the report read this, so they use the same seed as the run they evaluate
+    (cfg.path("out_dir") / "run.json").write_text(json.dumps({"seed": cfg.seed, "fresh": cfg.fresh}) + "\n")
+    print(f"[plan] {len(slots)} slots -> out/plan.jsonl" + (f" (fresh run, seed {cfg.seed})" if cfg.fresh else ""))
     return slots
 
 
@@ -94,6 +99,8 @@ def cmd_report(cfg: Config, args):
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="rtq", description="Razorpay ToS Q&A dataset pipeline")
     p.add_argument("--config", default=None, help="path to pipeline.yaml")
+    p.add_argument("--seed", type=int, default=None,
+                   help="fresh run: plan and write a new dataset from this seed (needs a live backend)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("snapshot", help="capture razorpay.com/terms with headless Chromium").set_defaults(fn=cmd_snapshot)
@@ -114,6 +121,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     cfg = Config.load(args.config)
+    run = cfg.path("out_dir") / "run.json"
+    if args.seed is not None:
+        cfg.use_seed(args.seed)
+    elif args.cmd in ("judge", "report") and run.exists() and json.loads(run.read_text()).get("fresh"):
+        cfg.use_seed(json.loads(run.read_text())["seed"])  # evaluate the run that generate last wrote
     if getattr(args, "backend", "unset") is None:
         from .llm import default_backend_name
 

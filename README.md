@@ -15,7 +15,7 @@ A training dataset for an AI assistant that answers an engineering team's questi
 | the evaluation: scoring dimensions, results (39 of 54 pass every check), the three worst examples and how to fix them | [`eval_summary.md`](eval_summary.md) |
 | the script that generates the dataset | [`pipeline/generate_dataset.sh`](pipeline/generate_dataset.sh) |
 | the script that evaluates it | [`pipeline/evaluate_dataset.sh`](pipeline/evaluate_dataset.sh) |
-| the code behind both | `pipeline/src/rtq/`, with prompts in `pipeline/prompts/`, settings in `pipeline/config/` and 34 tests in `pipeline/tests/` |
+| the code behind both | `pipeline/src/rtq/`, with prompts in `pipeline/prompts/`, settings in `pipeline/config/` and 35 tests in `pipeline/tests/` |
 | inputs the code reads | `pipeline/data/` (hashes pinning my copy of the Terms, and the first pass's kept examples), `pipeline/analysis/` (my hand review of the examples and the worst three) and `pipeline/.cache/llm/` (the saved model responses, which make both scripts replay exactly) |
 
 ## Setup
@@ -33,18 +33,37 @@ browser, so you need a network connection the first time.
 
 ## Run
 
+There are two ways to run it.
+
+**Make a new dataset.** Give a live model (set `ANTHROPIC_API_KEY`) and a new seed:
+
 ```bash
 cd pipeline
-./generate_dataset.sh     # writes ../dataset.jsonl
-./evaluate_dataset.sh     # writes ../eval_summary.md
-python -m pytest -q       # the 34 tests
+./generate_dataset.sh anthropic 42    # writes ../dataset_seed42.jsonl
+./evaluate_dataset.sh anthropic       # writes ../eval_summary_seed42.md
 ```
 
-Both scripts make no model calls by default: they replay the saved responses in `.cache/llm/` and rebuild
-`dataset.jsonl` and `eval_summary.md` byte for byte. Each takes under a minute.
+Every new seed is a new run: a new plan, new personas and writing styles, and new model calls, so you get new
+questions and answers. The clauses they cover change less, because the planner picks the clauses that fit each
+category best and the 22 fixed scenarios (including the brief's own questions) always run. A fresh run has no hand
+review yet, so its summary lists the judge's three lowest-scoring examples where the hand-written worst three would be.
 
-To make fresh model calls instead, set `ANTHROPIC_API_KEY` and add `anthropic`, for example
-`./generate_dataset.sh anthropic`. The examples and the scores will then differ from the ones here.
+**Rebuild the dataset I submitted.** No arguments, no API key:
+
+```bash
+cd pipeline
+./generate_dataset.sh     # rebuilds ../dataset.jsonl
+./evaluate_dataset.sh     # rebuilds ../eval_summary.md
+python -m pytest -q       # the 35 tests
+```
+
+This makes no model calls. Every model response from my run is saved in `.cache/llm/`, under a hash of the exact
+request that produced it, and the scripts read them back. The output matches the submitted files byte for byte, which
+is how you can check that this code produced this dataset without paying for a single call. Each script takes under
+a minute.
+
+The cache works the same way on a fresh run: every response is saved under its request. So running the same seed
+again replays that run, and only a new seed makes new calls.
 
 ## How the dataset is generated: `generate_dataset.sh`
 
@@ -143,12 +162,12 @@ enforced, and requests answered by the same agent (up to 5) shared its context.
 
 ## Seeds
 
-There is one global seed, `20261125`, in [`pipeline/config/pipeline.yaml`](pipeline/config/pipeline.yaml). Every
-other seed is derived from it by hashing (`sha256` of the parts, mod 2^31).
+There is one global seed, `20261125`, in [`pipeline/config/pipeline.yaml`](pipeline/config/pipeline.yaml). A fresh
+run replaces it with the seed you pass. Every other seed is derived from it by hashing (`sha256` of the parts, mod 2^31).
 
 | where | seed | what it decides |
 |---|---|---|
-| planning (`pipeline/src/rtq/plan.py`) | `20261125` | the small random tie-break when ranking candidate clauses |
+| planning (`pipeline/src/rtq/plan.py`) | `20261125`, or the seed you pass to `generate_dataset.sh` | the small random tie-break when ranking candidate clauses |
 | | `sha256(seed:persona:<category>)`, `sha256(seed:style:<category>)` | which persona and writing style each question gets |
 | | `sha256(seed:target_words:<slot>)` | the target answer length for each example written in this run |
 | writing (`pipeline/src/rtq/generate.py`) | `sha256(seed:generate:<slot>:<anchor clauses>:<attempt>)` | the seed sent with each writing request |

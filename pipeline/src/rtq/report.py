@@ -445,7 +445,7 @@ def build(cfg: Config, index: dict):
                  f"least one gap the auditor found addressed elsewhere in the document"
                  + (f" (auditor cited {len(bad_ids)} non-existent clause IDs, ignored)" if bad_ids else "") + ".\n")
         rp = cfg.root / "analysis" / "silence_review.json"
-        review = {k: v for k, v in json.loads(rp.read_text()).items() if not k.startswith("_")} if rp.exists() else {}
+        review = {k: v for k, v in json.loads(rp.read_text()).items() if not k.startswith("_")} if rp.exists() and not cfg.fresh else {}
         rows = []
         for eid, lst in sorted(per_ex.items()):
             for cid, v in lst:
@@ -473,7 +473,7 @@ def build(cfg: Config, index: dict):
                      + "so its 'addressed' verdict is a lead for review, not a label.\n")
 
     cd_p = cfg.root / "analysis" / "confirmed_defects.json"
-    confirmed = {k: v for k, v in json.loads(cd_p.read_text()).items() if not k.startswith("_")} if cd_p.exists() else {}
+    confirmed = {k: v for k, v in json.loads(cd_p.read_text()).items() if not k.startswith("_")} if cd_p.exists() and not cfg.fresh else {}
     metrics["confirmed_defects"] = sorted(confirmed)
     if confirmed:
         missed_by_judge = [i for i in confirmed if passes(rubric.get(i))]
@@ -595,7 +595,7 @@ def build(cfg: Config, index: dict):
     L.append(_table(["v1.1 check", "fires on", "judge failed", "confirmed defect"], rows))
 
     wp = cfg.root / "analysis" / "worst3.md"
-    if wp.exists():
+    if wp.exists() and not cfg.fresh:
         L.append("\n" + wp.read_text().strip())
     lp = cfg.root / "analysis" / "limitations.md"
     if lp.exists():

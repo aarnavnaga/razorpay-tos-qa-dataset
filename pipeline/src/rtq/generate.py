@@ -374,7 +374,7 @@ def run_v11(cfg: Config, llm: LLM, slots: list[dict], index: dict) -> dict:
     out_dir = cfg.path("out_dir")
     out_dir.mkdir(parents=True, exist_ok=True)
     base = {}
-    for line in (cfg.root / cfg["v11"]["base_dataset"]).read_text().splitlines():
+    for line in ([] if cfg.fresh else (cfg.root / cfg["v11"]["base_dataset"]).read_text().splitlines()):
         if line.strip():
             base[json.loads(line)["provenance"]["slot_id"]] = line
     v1_ids = {sid: json.loads(l)["id"] for sid, l in base.items()}
