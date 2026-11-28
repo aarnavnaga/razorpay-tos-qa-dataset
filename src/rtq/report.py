@@ -2,7 +2,7 @@
 
 Every number in the summary is computed here from committed files, so `python -m rtq report`
 reproduces the summary exactly. The hand-written analysis of the three worst examples lives in
-analysis/worst3.md and is included verbatim.
+the hand-written worst-3 section of out/eval_summary.md (summary.py) when present.
 """
 from __future__ import annotations
 

@@ -43,7 +43,7 @@ judge:
   corruption_sample: 50       # v1.1: 5 per defect type (v1: 31, 2 to 4 per type)
   stability_sample: 21        # v1.1: 7 per category, judged twice (v1: 12)
 
-# v1.1: what changed and how the run is scoped (analysis/limitations.md explains why).
+# v1.1: builds on the first run (out/v1/): keeps its clean examples and regenerates the slots listed in analysis/v11_redo.json.
 v11:
   base_plan: out/v1/plan.jsonl          # kept slots are copied from here unchanged
   base_dataset: out/v1/dataset.jsonl    # kept examples ship byte for byte as v1 generated them
