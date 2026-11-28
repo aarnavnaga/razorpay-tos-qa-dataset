@@ -12,7 +12,7 @@ A training dataset for an AI assistant that answers an engineering team's questi
 | what | where |
 |---|---|
 | the dataset: 54 examples (20 A, 17 B, 17 C) | [`dataset.jsonl`](dataset.jsonl) |
-| the evaluation: scoring dimensions, results (39 of 54 pass every check) and the three worst examples | [`eval_summary.md`](eval_summary.md) |
+| the evaluation: scoring dimensions, results (39 of 54 pass every check), the three worst examples and how to fix them | [`eval_summary.md`](eval_summary.md) |
 | the script that generates the dataset | [`pipeline/generate_dataset.sh`](pipeline/generate_dataset.sh) |
 | the script that evaluates it | [`pipeline/evaluate_dataset.sh`](pipeline/evaluate_dataset.sh) |
 | the code behind both | `pipeline/src/rtq/`, with prompts in `pipeline/prompts/`, settings in `pipeline/config/` and 35 tests in `pipeline/tests/` |
