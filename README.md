@@ -7,7 +7,7 @@ A training dataset for an AI assistant that answers an engineering team's questi
 - **B:** ask one specific question, when the answer depends on a fact the user hasn't given;
 - **C:** say honestly that the Terms don't settle it.
 
-**Video (2 minutes):** VIDEO_LINK_HERE
+**Video (2 minutes):** https://youtu.be/LKDE_qj26rM
 
 | what | where |
 |---|---|
