@@ -1,12 +1,12 @@
 # Third-party text: Razorpay's Terms are fetched locally, never committed.
 pipeline/data/snapshot/terms_annotated.html
 pipeline/data/derived/
+pipeline/data/clause_catalog.jsonl
 pipeline/runs/
 # LLM request bodies embed clause text; only response-side cache entries are committed.
 pipeline/.cache/llm/requests/
 # Outputs the pipeline regenerates on every run. The two deliverables are copied to the repo root.
-pipeline/out/*
-!pipeline/out/v1/
+pipeline/out/
 __pycache__/
 *.egg-info/
 .pytest_cache/

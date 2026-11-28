@@ -1,5 +1,5 @@
 # Single source of truth for a pipeline run. Every value here is recorded in run outputs.
-pipeline_version: "1.1.0"   # v1.0 is the git tag v1.0; its outputs are kept in out/v1/
+pipeline_version: "1.1.0"
 
 # Global seed. Drives the planner (anchor sampling, persona/style rotation), the
 # corruption sampler in judge calibration, and per-request seeds (derived by hashing).
@@ -9,7 +9,7 @@ paths:
   snapshot_html: data/snapshot/terms_annotated.html   # not committed (third-party text)
   snapshot_lock: data/snapshot/snapshot.lock.json     # committed: hashes that pin the snapshot
   clause_index: data/derived/clauses.jsonl            # not committed (contains clause text)
-  clause_catalog: data/clause_catalog.jsonl           # committed: ids, labels, signals, no text
+  clause_catalog: data/clause_catalog.jsonl           # written by ingest: ids, labels, signals, no text
   cache_dir: .cache/llm                               # content-addressed LLM response cache
   batch_dir: runs/batch                               # request/response exchange for --backend batch
   out_dir: out
@@ -43,10 +43,10 @@ judge:
   corruption_sample: 50       # v1.1: 5 per defect type (v1: 31, 2 to 4 per type)
   stability_sample: 21        # v1.1: 7 per category, judged twice (v1: 12)
 
-# v1.1: builds on the first run (out/v1/): keeps its clean examples and regenerates the slots listed in analysis/v11_redo.json.
+# Two passes: the second keeps the first pass's clean examples (data/first_pass/) and regenerates the slots listed in analysis/v11_redo.json.
 v11:
-  base_plan: out/v1/plan.jsonl          # kept slots are copied from here unchanged
-  base_dataset: out/v1/dataset.jsonl    # kept examples ship byte for byte as v1 generated them
+  base_plan: data/first_pass/plan.jsonl          # kept slots are copied from here unchanged
+  base_dataset: data/first_pass/dataset.jsonl    # kept examples ship byte for byte as v1 generated them
   redo: analysis/v11_redo.json          # slots regenerated under the v1.1 rules, with the reason for each
   gate:                                 # generation-time checks, run before an example may ship
     model: claude-opus-5-5              # NOT the evaluation judge (Sonnet), so the evaluation stays independent

@@ -15,8 +15,8 @@ A training dataset for an AI assistant that answers an engineering team's questi
 | the evaluation: scoring dimensions, results (39 of 54 pass every check), the three worst examples and how to fix them | [`eval_summary.md`](eval_summary.md) |
 | the script that generates the dataset | [`pipeline/generate_dataset.sh`](pipeline/generate_dataset.sh) |
 | the script that evaluates it | [`pipeline/evaluate_dataset.sh`](pipeline/evaluate_dataset.sh) |
-| the code behind both | `pipeline/src/rtq/`, with prompts in `pipeline/prompts/`, settings in `pipeline/config/` and 35 tests in `pipeline/tests/` |
-| inputs the code reads | `pipeline/data/` (hashes pinning my copy of the Terms), `pipeline/analysis/` (the clause-text review and the hand-written worst three), `pipeline/out/v1/` (the first run, which this one builds on) and `pipeline/.cache/llm/` (the saved model responses, which make both scripts replay exactly) |
+| the code behind both | `pipeline/src/rtq/`, with prompts in `pipeline/prompts/`, settings in `pipeline/config/` and 34 tests in `pipeline/tests/` |
+| inputs the code reads | `pipeline/data/` (hashes pinning my copy of the Terms, and the first pass's kept examples), `pipeline/analysis/` (my hand review of the examples and the worst three) and `pipeline/.cache/llm/` (the saved model responses, which make both scripts replay exactly) |
 
 ## Setup
 
@@ -37,7 +37,7 @@ browser, so you need a network connection the first time.
 cd pipeline
 ./generate_dataset.sh     # writes ../dataset.jsonl
 ./evaluate_dataset.sh     # writes ../eval_summary.md
-python -m pytest -q       # the 35 tests
+python -m pytest -q       # the 34 tests
 ```
 
 Both scripts make no model calls by default: they replay the saved responses in `.cache/llm/` and rebuild
@@ -58,8 +58,9 @@ To make fresh model calls instead, set `ANTHROPIC_API_KEY` and add `anthropic`, 
 | 6. Re-check before shipping | (part of `generate`) | Two more Opus calls per example. One labels it A, B or C from the question and clauses alone, and must match. The other tests every "the Terms don't say" claim against the whole document, and must find none answered elsewhere. A failure gets one retry, then is dropped; the brief's own seed questions always ship, with any objection noted. | `out/dataset.jsonl`, copied to `../dataset.jsonl` |
 
 Step 6 is a filter on what goes into the dataset, not the evaluation: the evaluation below uses a different model.
-The committed run made 69 writing calls and 91 re-check calls. 26 examples were carried over unchanged from the
-first run (`pipeline/out/v1/`); the other 28 were written in this one.
+The dataset is built in two passes. The second pass keeps the first pass's 26 clean examples unchanged
+(`pipeline/data/first_pass/`) and rewrites the slots listed in `pipeline/analysis/v11_redo.json`, which gave the
+other 28. The committed run made 69 writing calls and 91 re-check calls.
 
 ## How the dataset is evaluated: `evaluate_dataset.sh`
 

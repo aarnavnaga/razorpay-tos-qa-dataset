@@ -472,60 +472,6 @@ def build(cfg: Config, index: dict):
                         "The auditor over-flags most when the example already discusses the clause it cites, ")
                      + "so its 'addressed' verdict is a lead for review, not a label.\n")
 
-    # ---------------- pre-registered predictions vs judge
-    pred_p = cfg.root / "analysis" / "predictions.md"
-    v1_dir = out / "v1"
-    if pred_p.exists() and cfg.get("v11") and (v1_dir / "dataset.jsonl").exists():
-        txt = pred_p.read_text()
-        predicted = list(dict.fromkeys(re.findall(r"\| (rtq-[ABC]-\d{3}) \|", txt.split("Runners-up")[0])))
-        v1_slot = {e["id"]: e["provenance"]["slot_id"] for e in _load_jsonl(v1_dir / "dataset.jsonl")}
-        now = {e["provenance"]["slot_id"]: e for e in ds}
-        rows = []
-        for pid in predicted:
-            e = now.get(v1_slot.get(pid))
-            if e is None:
-                rows.append([f"`{pid}`", v1_slot.get(pid, "?"), "not shipped", "-", "-"])
-                continue
-            regen = not e["provenance"]["pipeline_version"].startswith("1.0")
-            rows.append([f"`{pid}`", v1_slot[pid], f"`{e['id']}`" + (" (regenerated)" if regen else " (kept)"),
-                         "pass" if passes(rubric.get(e["id"])) else "fail", (blind.get(e["id"]) or {}).get("category", "?")])
-        L.append("\n## 7. The reviewers' predicted defects: where they went\n")
-        L.append("Before v1 was judged, two review agents committed the 10 defects they expected (analysis/predictions.md, "
-                 "commit `e0ccc3b`); the v1 evaluation flagged 9 of them (out/v1/eval_summary.md, section 7). Every one sat in "
-                 "a slot v1.1 regenerated. Their v1.1 versions, judged by the same Sonnet judge:\n")
-        L.append(_table(["v1 defect", "slot", "v1.1 example", "v1.1 judge", "v1.1 blind call"], rows))
-    elif pred_p.exists():
-        txt = pred_p.read_text()
-        table_part = txt.split("Runners-up")[0]
-        predicted = list(dict.fromkeys(re.findall(r"\| (rtq-[ABC]-\d{3}) \|", table_part)))
-        judge_failed = {e["id"] for e in ds if not passes(rubric.get(e["id"]))}
-        severe = {e["id"] for e in ds if ((rubric.get(e["id"]) or {}).get("most_serious_issue") or {}).get("severity") in ("major", "critical")}
-        sa = metrics.get("silence_audit", {})  # count only manually confirmed false gaps when the review exists
-        silence_hit = set(sa["manual_review"]["confirmed_examples"] if "manual_review" in sa else sa.get("examples_with_false_silence", []))
-        rows = []
-        for pid in predicted:
-            r = rubric.get(pid) or {}
-            rows.append([f"`{pid}`", "yes" if pid in judge_failed else "no",
-                         (r.get("most_serious_issue") or {}).get("severity", "?"),
-                         r.get("missed_settling_clause") or "-", "yes" if pid in silence_hit else "no"])
-        caught = sum(1 for pid in predicted if pid in judge_failed or pid in severe or pid in silence_hit)
-        flagged_all = {e["id"] for e in ds} & (judge_failed | severe | silence_hit)
-        base = len(predicted) * len(flagged_all) / max(len(ds), 1)
-        metrics["predictions_caught"] = {"caught": caught, "predicted": len(predicted), "flagged_overall": len(flagged_all),
-                                         "expected_by_chance": round(base, 1)}
-        L.append("\n## 7. Did the judge find what the reviewers found?\n")
-        L.append("Before the judge ran, two review agents read all 60 examples against the clause text and committed their "
-                 "findings (analysis/predictions.md, commit `e0ccc3b`). This scores the automated evaluation against them.\n")
-        L.append(_table(["predicted defect", "judge: fail", "judge: severity", "judge: missed clause", "silence audit: confirmed false gap"], rows))
-        runners = list(dict.fromkeys(re.findall(r"(rtq-[ABC]-\d{3})", txt.split("Runners-up")[1].split("\n\n")[0]))) if "Runners-up" in txt else []
-        r_caught = [pid for pid in runners if pid in judge_failed or pid in severe or pid in silence_hit]
-        metrics["predictions_caught"]["runners_up"] = {"caught": len(r_caught), "listed": len(runners)}
-        L.append(f"\nThe automated evaluation (rubric fail, major/critical severity, or a confirmed silence-audit gap) flagged **{caught}/{len(predicted)}** "
-                 f"of the pre-registered defects. Base rate: the same signals flag {len(flagged_all)}/{len(ds)} examples overall, so "
-                 f"flagging that many at random would catch about {base:.0f} of {len(predicted)}. Judge failures not predicted by the reviewers: "
-                 + (", ".join(f"`{i}`" for i in sorted(judge_failed - set(predicted))) or "none") + "."
-                 + (f" The reviewers' runners-up: {len(r_caught)}/{len(runners)} flagged"
-                    + (f" ({', '.join(f'`{i}`' for i in r_caught)})" if r_caught else "") + "." if runners else ""))
     cd_p = cfg.root / "analysis" / "confirmed_defects.json"
     confirmed = {k: v for k, v in json.loads(cd_p.read_text()).items() if not k.startswith("_")} if cd_p.exists() else {}
     metrics["confirmed_defects"] = sorted(confirmed)
@@ -655,89 +601,13 @@ def build(cfg: Config, index: dict):
     if lp.exists():
         L.append("\n" + lp.read_text().strip())
 
-    if cfg.get("v11") and (out / "v1" / "dataset.jsonl").exists():
-        v1d = out / "v1"
-        ds1 = _load_jsonl(v1d / "dataset.jsonl")
-        j1 = defaultdict(dict)
-        for j in _load_jsonl(v1d / "judgments.jsonl"):
-            j1[j["kind"]][j["example_id"]] = j["result"]
-        c1 = {k for k in json.loads((v1d / "confirmed_defects.json").read_text()) if not k.startswith("_")} \
-            if (v1d / "confirmed_defects.json").exists() else set()
-        A1 = _cat_stats(ds1, j1["rubric"], j1["blind"], c1, set())
-        A2 = _cat_stats(ds, rubric, blind, set(metrics.get("confirmed_defects", [])), set())
-        metrics["v1_vs_v11"] = {"v1": A1, "v11": A2}
-
-        def row(name, f):
-            return [name] + [f"{f(A1[k])} -> {f(A2[k])}" for k in ("A", "B", "C", "all")]
-        T = [row("judge pass", lambda x: f"{x['judge_pass']}/{x['n']}"),
-             row("blind call agrees with the label", lambda x: f"{x['blind_agree']}/{x['n']}"),
-             row("strictest bar (both, and no confirmed defect)", lambda x: f"{x['strict']}/{x['n']}"),
-             row("mean judge overall (1-5)", lambda x: f"{x['mean_overall']}"),
-             row("response words (min-max)", lambda x: f"{x['words'][0]}-{x['words'][1]}"),
-             row("escalated to a human", lambda x: f"{x['escalate']}/{x['n']}"),
-             row("opens with \"The Terms don't\"", lambda x: f"{x['terms_dont_opening']}")]
-        kept_n = sum(1 for e in ds if e["provenance"]["pipeline_version"].startswith("1.0"))
-        keep_slots = sum(1 for p in _load_jsonl(out / "plan.jsonl") if p.get("v11") == "keep")
-        BA = ["\n## What v1.1 changed, and did it work?\n",
-              f"The {keep_slots} v1 A and C examples that passed every check (judge pass, blind agreement, no confirmed defect) were "
-              f"planned as keeps. Every B example was regenerated, the clean ones too, because v1.1 B examples carry a follow-up "
-              f"turn; so were the A and C examples that failed a check (analysis/v11_redo.json lists each slot and why). "
-              f"Every candidate, kept or new, then had to pass the gate described in section 2: {kept_n} kept examples passed and "
-              f"ship byte for byte, and {keep_slots - kept_n} failed and were regenerated like any other slot. Both versions are "
-              "judged by the same Sonnet 5.5 judge with the same rubric.\n",
-              _table(["", "A", "B", "C", "all"], T),
-              _silence_line(v1d, metrics),
-              "\nThe whole-dataset numbers include a selection effect: kept examples were chosen because the v1 judge passed "
-              "them. The fair comparison is slot by slot on what was regenerated:\n"]
-        v1_by_slot = {e["provenance"]["slot_id"]: e for e in ds1}
-        rows, better, worse = [], 0, 0
-        for e in ds:
-            if e["provenance"]["pipeline_version"].startswith("1.0"):
-                continue
-            old = v1_by_slot.get(e["provenance"]["slot_id"])
-            p0 = passes(j1["rubric"].get(old["id"])) if old else None
-            p1 = passes(rubric.get(e["id"]))
-            better += bool(p1 and p0 is False)
-            worse += bool(p0 and not p1)
-            rows.append([e["provenance"]["slot_id"], f"`{old['id']}`" if old else "(new slot)",
-                         ("pass" if p0 else "fail") + f", blind {(j1['blind'].get(old['id']) or {}).get('category', '?')}" if old else "-",
-                         f"`{e['id']}`", ("pass" if p1 else "fail") + f", blind {(blind.get(e['id']) or {}).get('category', '?')}"])
-        regen_pass = sum(1 for r in rows if r[4].startswith("pass"))
-        old_pass = sum(1 for r in rows if r[2].startswith("pass"))
-        metrics["regenerated"] = {"n": len(rows), "v1_pass": old_pass, "v11_pass": regen_pass, "fixed": better, "broke": worse}
-        BA.append(f"Regenerated slots: {len(rows)}. Judge pass went from {old_pass} (their v1 versions) to {regen_pass}; "
-                  f"{better} failing slots now pass, and {worse} slots that passed in v1 now fail.\n")
-        # all regenerated slots, including those that shipped nothing in v1.1 (counted as a fail)
-        conf2 = set(metrics.get("confirmed_defects", []))
-        ds_new_by_slot = {e["provenance"]["slot_id"]: e for e in ds if not e["provenance"]["pipeline_version"].startswith("1.0")}
-        kept_slots = {e["provenance"]["slot_id"] for e in ds if e["provenance"]["pipeline_version"].startswith("1.0")}
-
-        def strict1(x):
-            return passes(j1["rubric"].get(x["id"])) and (j1["blind"].get(x["id"]) or {}).get("category") == x["id"][4] and x["id"] not in c1
-
-        def strict2(x):
-            return passes(rubric.get(x["id"])) and (blind.get(x["id"]) or {}).get("category") == x["id"][4] and x["id"] not in conf2
-        allslots = [sl for sl in v1_by_slot if sl not in kept_slots]
-        nothing = sorted(sl for sl in allslots if sl not in ds_new_by_slot)
-        aj0 = sum(passes(j1["rubric"].get(v1_by_slot[sl]["id"])) for sl in allslots)
-        aj1 = sum(passes(rubric.get(ds_new_by_slot[sl]["id"])) for sl in allslots if sl in ds_new_by_slot)
-        as0 = sum(strict1(v1_by_slot[sl]) for sl in allslots)
-        as1 = sum(strict2(ds_new_by_slot[sl]) for sl in allslots if sl in ds_new_by_slot)
-        metrics["regenerated_all_slots"] = {"n": len(allslots), "shipped_nothing": nothing, "judge_pass": [aj0, aj1], "strict": [as0, as1]}
-        BA.append(f"\nThe rows above leave out the {len(nothing)} regenerated slots that shipped nothing in v1.1 ({', '.join(nothing)}). "
-                  f"Counted over all {len(allslots)} regenerated slots that had a v1 example, with a slot that shipped nothing "
-                  f"counted as a fail, judge pass goes from {aj0} to {aj1} and the strictest bar from {as0} to {as1}. The judge-pass "
-                  "gain is small; the gain is in the strictest bar, blind agreement and false silence.\n")
-        BA.append(_table(["slot", "v1 example", "v1 judge", "v1.1 example", "v1.1 judge"], rows))
-        L[ba_at] = "\n".join(BA)
-        # which v1.1 verdicts are fresh, and which are v1's replayed from the cache (same example, same request)
-        k1 = {(j["kind"], j["request_key"]) for j in _load_jsonl(v1d / "judgments.jsonl")}
-        replayed = sorted({j["example_id"] for j in _load_jsonl(out / "judgments.jsonl")
-                           if j["kind"] == "rubric" and (j["kind"], j["request_key"]) in k1 and "~" not in j["example_id"]})
-        fresh = [e for e in ds if e["id"] not in set(replayed)]
-        metrics["fresh_verdicts"] = {"replayed_from_v1": replayed,
-                                     "fresh": {c: [sum(passes(rubric.get(e["id"])) for e in fresh if e["category"] == c),
-                                                   sum(1 for e in fresh if e["category"] == c)] for c in CATS}}
+    # which verdicts are fresh: the first pass's examples are judged with the same request, so the cache serves
+    # the first pass's verdict for them
+    replayed = sorted(e["id"] for e in ds if e["provenance"].get("pipeline_version") == "1.0.0")
+    fresh = [e for e in ds if e["id"] not in set(replayed)]
+    metrics["fresh_verdicts"] = {"replayed_from_v1": replayed,
+                                 "fresh": {c: [sum(passes(rubric.get(e["id"])) for e in fresh if e["category"] == c),
+                                               sum(1 for e in fresh if e["category"] == c)] for c in CATS}}
 
     # ---------------- headline
     fp = sum(1 for e in ds if any((rubric.get(e["id"]) or {}).get("flags", {}).get(f) for f in FLAGS))

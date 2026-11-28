@@ -13,7 +13,7 @@ Backends:
 - ``batch``: file exchange, like a Batch API. Unfulfilled requests are written to
   ``runs/batch/requests/<key>.json``; anything that fulfils them (a batch job, a worker
   process, another machine) writes ``runs/batch/responses/<key>.json``. Re-running the
-  stage picks the responses up. See scripts/BATCH_WORKER.md.
+  stage picks the responses up.
 - ``replay``: cache only. Fails loudly on a miss. This is how a grader rebuilds the shipped
   dataset with no API key.
 """

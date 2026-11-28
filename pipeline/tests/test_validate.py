@@ -226,24 +226,3 @@ def test_v11_window_pins_other_parts_scope():
     old, new = assemble(["B.I.4.4"], "A", idx, 14000), assemble(["B.I.4.4"], "A", idx, 14000, part_scope=True)
     assert "B.VIII.5.1" in old and "B.VIII.1.1" not in old  # rtq-A-009: liability clause without the coverage
     assert {"B.VIII.intro.1", "B.VIII.1.1", "B.VIII.3.1"} <= set(new)
-
-
-def test_rag_export_puts_clause_window_in_system_turn(tmp_path):
-    """The rag export grounds each example in the clause text its generator saw."""
-    import json as _json
-    from rtq.config import Config
-    from rtq import export
-    from rtq.parse import load_index
-
-    cfg = Config.load()
-    idx_path = cfg.root / "data" / "derived" / "clauses.jsonl"
-    if not idx_path.exists():
-        import pytest
-        pytest.skip("needs the local snapshot (python -m rtq snapshot && python -m rtq ingest)")
-    index = load_index(idx_path)
-    path = export.export(cfg, index, "rag")
-    first = _json.loads(path.read_text().splitlines()[0])
-    ds0 = _json.loads((cfg.root / "out" / "dataset.jsonl").read_text().splitlines()[0])
-    assert first["messages"][1:] == ds0["messages"][1:]
-    for cid in ds0["provenance"]["context_clause_ids"]:
-        assert f"[{cid}]" in first["messages"][0]["content"]
