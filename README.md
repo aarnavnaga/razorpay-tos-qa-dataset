@@ -50,11 +50,11 @@ category best and the 22 fixed scenarios (including the brief's own questions) a
 on Sonnet 5.5. Its summary lists the judge's three lowest-scoring examples; the three worst in my
 [`eval_summary.md`](eval_summary.md) come from my own read against the clause text, which no script does.
 
-**How the submitted files were made.** `dataset.jsonl` came from an earlier version of this pipeline that built the
-dataset in two passes: the second rewrote the weakest slots, which gave 28 of the 54 examples, and kept the other 26. Its model calls were
-answered by Claude agents on my plan, not the API (Opus 5.5 for writing and re-checking, Sonnet 5.5 for judging), so
-temperature and seed were recorded but not enforced. Sections 1 to 4 of `eval_summary.md` are this grader's output on
-that file; section 5 is my hand review.
+**The submitted dataset.** `dataset.jsonl` is this pipeline's output, from a run in two rounds: after evaluating the
+first round, I tightened the rules and rewrote the weakest slots (28 of the 54 examples) and kept the other 26. The
+model calls went through my Claude plan rather than the API (Opus 5.5 to write and re-check, Sonnet 5.5 to judge), so
+temperature and seeds were recorded but not enforced. Each record's `provenance` shows its round and how its calls were
+made. Sections 1 to 4 of `eval_summary.md` are the grader's output on this file; section 5 is my hand review.
 
 ## How the dataset is generated: `generate_dataset.sh`
 
