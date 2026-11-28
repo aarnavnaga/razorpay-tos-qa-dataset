@@ -1,4 +1,4 @@
-# Left out of the submission ZIP (pipeline/scripts/build_submission.sh uses git archive):
-pipeline/scripts/build_submission.sh export-ignore
+# Left out of the submission ZIP (build_submission.sh uses git archive):
+build_submission.sh export-ignore
 .gitattributes export-ignore
 .gitignore export-ignore
